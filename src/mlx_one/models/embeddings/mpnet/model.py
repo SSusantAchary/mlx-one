@@ -20,7 +20,6 @@ from mlx_one.models.embeddings.mpnet.config import MPNetEmbeddingConfig
 from mlx_one.models.shared.encoder import (
     bidirectional_attention_mask,
     cosine_similarity,
-    l2_normalize,
     masked_mean_pool,
 )
 from mlx_one.models.shared.metal_activations import gelu
@@ -216,8 +215,9 @@ class MPNetForSentenceEmbedding(nn.Module):
         hidden = self.embeddings(input_ids, position_ids)
         mask = bidirectional_attention_mask(attention_mask, hidden.dtype)
         hidden, states = self.encoder(hidden, mask, output_hidden_states)
-        pooled = masked_mean_pool(hidden, attention_mask)
-        embeddings = l2_normalize(pooled) if self.config.normalize_embeddings else pooled
+        embeddings = masked_mean_pool(
+            hidden, attention_mask, normalize=self.config.normalize_embeddings,
+        )
         pooler_output = self.pooler(hidden) if self.pooler is not None else None
         return EmbeddingModelOutput(
             embeddings,

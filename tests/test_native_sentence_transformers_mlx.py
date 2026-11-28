@@ -22,6 +22,7 @@ from mlx_one.models.embeddings.mpnet.model import (
     create_position_ids_from_input_ids,
     relative_position_bucket,
 )
+from mlx_one.models.shared import metal_reductions
 from mlx_one.models.shared.encoder import masked_mean_pool
 
 
@@ -58,6 +59,57 @@ def mpnet_config(**updates: object) -> MPNetEmbeddingConfig:
     }
     values.update(updates)
     return MPNetEmbeddingConfig.from_dict(values)
+
+
+@pytest.mark.parametrize("dtype", [mx.bool_, mx.int32])
+def test_metal_mean_pool_strides_weights_and_all_padding(monkeypatch, dtype):
+    hidden = mx.random.normal((2, 7, 258), key=mx.random.key(43))[..., ::2]
+    mask = mx.array([
+        [0, 0, 1, 0, 0, 0, 2, 0, 3, 0, 0, 0, 1, 0],
+        [0] * 14,
+    ], dtype=dtype)[:, ::2]
+    flag = "MLX_ONE_METAL_EMBEDDING_POOL"
+    monkeypatch.delenv(flag, raising=False)
+    expected = masked_mean_pool(hidden, mask, normalize=True)
+    monkeypatch.setenv(flag, "1")
+    actual = metal_reductions.try_embedding_mean_l2(hidden, mask)
+    assert actual is not None
+    assert mx.allclose(actual, expected, atol=2e-7, rtol=4e-6).item()
+    assert mx.array_equal(actual[1], mx.zeros((129,))).item()
+    assert metal_reductions.try_embedding_mean_l2(hidden.astype(mx.bfloat16), mask) is None
+
+
+@pytest.mark.parametrize("factory,config", [
+    (BertForSentenceEmbedding, bert_config),
+    (MPNetForSentenceEmbedding, mpnet_config),
+])
+def test_encoder_uses_metal_mean_pool_when_enabled(monkeypatch, factory, config):
+    model = factory(config(hidden_size=128, num_attention_heads=4, intermediate_size=256))
+    model.eval()
+    ids = mx.array([[3, 4, 0, 0], [5, 6, 7, 0]])
+    mask = mx.array([[True, True, False, False], [True, True, True, False]])
+    flag = "MLX_ONE_METAL_EMBEDDING_POOL"
+    monkeypatch.delenv(flag, raising=False)
+    expected = model(ids, attention_mask=mask).embeddings
+    kernel = metal_reductions._embedding_mean_l2_kernel()
+    launches = []
+
+    def observe(**kwargs):
+        launches.append(kwargs["grid"])
+        return kernel(**kwargs)
+
+    monkeypatch.setattr(metal_reductions, "_embedding_mean_l2_kernel", lambda: observe)
+    monkeypatch.setenv(flag, "1")
+    actual = model(ids, attention_mask=mask).embeddings
+    assert launches == [(128, 4, 2)]
+    assert mx.allclose(actual, expected, atol=2e-7, rtol=4e-6).item()
+
+
+def test_long_single_sequence_uses_reference_pool(monkeypatch):
+    monkeypatch.setenv("MLX_ONE_METAL_EMBEDDING_POOL", "1")
+    hidden = mx.ones((1, 128, 384))
+    mask = mx.ones((1, 128), dtype=mx.bool_)
+    assert metal_reductions.try_embedding_mean_l2(hidden, mask) is None
 
 
 def test_bert_shapes_hidden_states_pooling_normalization_and_similarity() -> None:

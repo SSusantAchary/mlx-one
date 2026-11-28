@@ -55,3 +55,30 @@ def try_t5_norm(x, weight, eps):
         grid=(32, rows, 1), threadgroup=(32, 1, 1),
         output_shapes=[x.shape], output_dtypes=[mx.float32],
     )[0]
+
+
+@lru_cache(maxsize=1)
+def _embedding_mean_l2_kernel():
+    return mx.fast.metal_kernel(
+        name="mlx_one_embedding_mean_l2",
+        input_names=["hidden", "mask"], output_names=["output"],
+        source=metal_source("embedding_mean_l2.metal"),
+        ensure_row_contiguous=False,
+    )
+
+
+def try_embedding_mean_l2(hidden, mask):
+    batch, tokens, width = hidden.shape
+    if (os.environ.get("MLX_ONE_METAL_EMBEDDING_POOL") != "1"
+            or mx.default_device() != mx.gpu or not mx.metal.is_available()
+            or hidden.dtype != mx.float32 or mask.dtype not in (mx.bool_, mx.int32)
+            or not 1 <= batch <= 32 or not 1 <= tokens <= 512 or not 128 <= width <= 1024):
+        return None
+    # One threadgroup per sequence needs multiple sequences to hide longer reads.
+    if tokens > 64 and batch < 8:
+        return None
+    return _embedding_mean_l2_kernel()(
+        inputs=[hidden, mask], template=[("D", width)],
+        grid=(128, 4, batch), threadgroup=(128, 4, 1),
+        output_shapes=[(batch, width)], output_dtypes=[mx.float32],
+    )[0]
