@@ -670,13 +670,15 @@ def create_app(
         metrics = terminal.metrics or {}
         prompt_tokens = int(metrics.get("prompt_tokens", 0))
         generated_tokens = int(metrics.get("generated_tokens", 0))
+        cached_tokens = int(metrics.get("reused_prompt_tokens", 0) or 0)
         return {
             "id": completion_id, "object": "text_completion", "created": created,
             "model": body.model,
             "choices": [{"index": 0, "text": content, "logprobs": None,
                          "finish_reason": terminal.finish_reason}],
             "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": generated_tokens,
-                      "total_tokens": prompt_tokens + generated_tokens},
+                      "total_tokens": prompt_tokens + generated_tokens,
+                      "prompt_tokens_details": {"cached_tokens": cached_tokens}},
             "mlx": metrics,
         }
 
@@ -928,6 +930,7 @@ def create_app(
         metrics = terminal.metrics if terminal and terminal.metrics else {}
         prompt_tokens = int(metrics.get("prompt_tokens", 0))
         generated_tokens = int(metrics.get("generated_tokens", 0))
+        cached_tokens = int(metrics.get("reused_prompt_tokens", 0) or 0)
         return {
             "id": completion_id,
             "object": "chat.completion",
@@ -948,6 +951,7 @@ def create_app(
                 "prompt_tokens": prompt_tokens,
                 "completion_tokens": generated_tokens,
                 "total_tokens": prompt_tokens + generated_tokens,
+                "prompt_tokens_details": {"cached_tokens": cached_tokens},
             },
             "mlx": metrics,
         }
@@ -1263,11 +1267,14 @@ async def _sse(
                 metrics = event.metrics or {}
                 prompt_tokens = int(metrics.get("prompt_tokens", 0))
                 completion_tokens = int(metrics.get("generated_tokens", 0))
+                cached_tokens = int(metrics.get("reused_prompt_tokens", 0) or 0)
                 usage_payload = {"id": completion_id, "object": "chat.completion.chunk",
                                  "created": created, "model": model, "choices": [],
                                  "usage": {"prompt_tokens": prompt_tokens,
                                            "completion_tokens": completion_tokens,
-                                           "total_tokens": prompt_tokens + completion_tokens}}
+                                           "total_tokens": prompt_tokens + completion_tokens,
+                                           "prompt_tokens_details": {
+                                               "cached_tokens": cached_tokens}}}
                 yield f"data: {json.dumps(usage_payload, separators=(',', ':'))}\n\n"
     except Exception as exc:
         timeout = isinstance(exc, RequestTimeoutError)
