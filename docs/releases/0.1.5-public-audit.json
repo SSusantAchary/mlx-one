@@ -1,16 +1,16 @@
 {
   "status": "PASS",
-  "tracked_files": 3517,
+  "tracked_files": 3526,
   "path_findings": {
-    "files": 438,
-    "occurrences": 4860,
+    "files": 439,
+    "occurrences": 4864,
     "kinds": {
-      "private": 4279,
-      "users": 392,
+      "private": 4281,
+      "users": 393,
       "windows": 188,
-      "home": 1
+      "home": 2
     },
-    "historical_files": 438,
+    "historical_files": 439,
     "new_files": []
   },
   "secret_findings": {

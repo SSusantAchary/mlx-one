@@ -44,6 +44,7 @@ HISTORICAL_ROOTS = (
 # fixtures rather than machine-specific evidence.
 ALLOWLIST = {
     "scripts/qualification/batch1_archive.py",
+    "scripts/release/audit_public_files.py",
     "scripts/release/package_audit.py",
     "tests/api/test_alpha_error_privacy.py",
     "tests/test_batch1_http_contracts.py",
