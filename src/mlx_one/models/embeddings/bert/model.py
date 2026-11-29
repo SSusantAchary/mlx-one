@@ -198,12 +198,14 @@ class BertForSentenceEmbedding(nn.Module):
             logits = self.classifier(pooler_output)
             scores = logits[:, 0]
             return RerankerModelOutput(scores, mx.sigmoid(scores), hidden, logits)
-        pooled = (
-            hidden[:, 0]
-            if self.config.pooling == "cls"
-            else masked_mean_pool(hidden, attention_mask)
-        )
-        embeddings = l2_normalize(pooled) if self.config.normalize_embeddings else pooled
+        if self.config.pooling == "cls":
+            embeddings = hidden[:, 0]
+            if self.config.normalize_embeddings:
+                embeddings = l2_normalize(embeddings)
+        else:
+            embeddings = masked_mean_pool(
+                hidden, attention_mask, normalize=self.config.normalize_embeddings,
+            )
         return EmbeddingModelOutput(
             embeddings,
             hidden,

@@ -15,17 +15,24 @@ def bidirectional_attention_mask(attention_mask: Any, dtype: Any) -> Any:
     return mx.where(attention_mask[:, None, None, :], mx.array(0, dtype=dtype), -1e9)
 
 
-def masked_mean_pool(hidden: Any, attention_mask: Any) -> Any:
+def masked_mean_pool(hidden: Any, attention_mask: Any, *, normalize: bool = False) -> Any:
     import mlx.core as mx
 
     if hidden.ndim != 3 or attention_mask.ndim != 2:
         raise ValueError("hidden and attention_mask must be rank three and rank two")
     if hidden.shape[:2] != attention_mask.shape:
         raise ValueError("attention_mask must match hidden batch and sequence dimensions")
+    if normalize:
+        from mlx_one.models.shared.metal_reductions import try_embedding_mean_l2
+
+        result = try_embedding_mean_l2(hidden, attention_mask)
+        if result is not None:
+            return result
     mask = attention_mask[..., None].astype(hidden.dtype)
     total = mx.sum(hidden * mask, axis=1)
     count = mx.sum(mask, axis=1)
-    return total / mx.maximum(count, mx.array(1e-9, dtype=hidden.dtype))
+    pooled = total / mx.maximum(count, mx.array(1e-9, dtype=hidden.dtype))
+    return l2_normalize(pooled) if normalize else pooled
 
 
 def l2_normalize(value: Any) -> Any:
