@@ -14,6 +14,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import wave
 from pathlib import Path
@@ -109,7 +110,8 @@ for task, checkpoint, request, expected in cases:
     ]
     with (a.output / (task + ".log")).open("x") as log:
         process = subprocess.Popen(
-            command, cwd="/private/tmp", env=env, stdout=log, stderr=subprocess.STDOUT
+            command, cwd=tempfile.gettempdir(), env=env, stdout=log,
+            stderr=subprocess.STDOUT
         )
         try:
             with httpx.Client(

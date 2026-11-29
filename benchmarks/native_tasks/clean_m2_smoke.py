@@ -7,6 +7,7 @@ import json
 import socket
 import subprocess
 import sys
+import tempfile
 import wave
 from pathlib import Path
 
@@ -53,7 +54,7 @@ if len(sys.argv) >= 5:
     from mlx_one import VADEngine
 
     vad = sys.argv[4]
-    wav = Path("/private/tmp/mlx-one-clean-vad-silence.wav")
+    wav = Path(tempfile.gettempdir()) / "mlx-one-clean-vad-silence.wav"
     data = io.BytesIO()
     with wave.open(data, "wb") as stream:
         stream.setparams((1, 2, 16000, 0, "NONE", "not compressed"))

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mlx-one"
-version = "0.1.4"
+version = "0.1.5"
 description = "A unified MLX stack for multimodal AI on Apple Silicon."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -107,6 +107,7 @@ where = ["src"]
 mlx_one = [
     "mlxboost/native/NOTICE.txt",
     "mlxboost/native/MLX_LICENSE.txt",
+    "mlxboost/g03/NOTICE.txt",
     "mlxboost/native/_build/*.cpp",
     "mlxboost/native/_build/*.mm",
     "mlxboost/native/_build/*.h",
@@ -130,6 +131,7 @@ mlx_one = [
     "data/calibrations/*.yaml",
     "data/calibrations/*.json",
     "data/compatibility/*.json",
+    "data/compatibility/releases/*.json",
     "models/language/qwen3/UPSTREAM_LICENSE",
     "models/language/inkling2/MTPLX_LICENSE.txt",
     "models/language/inkling2/MTPLX_NOTICE.txt",

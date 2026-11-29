@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "tracked_files": 3526,
+  "path_findings": {
+    "files": 439,
+    "occurrences": 4864,
+    "kinds": {
+      "private": 4281,
+      "users": 393,
+      "windows": 188,
+      "home": 2
+    },
+    "historical_files": 439,
+    "new_files": []
+  },
+  "secret_findings": {
+    "files": 0,
+    "kinds": {},
+    "paths": []
+  },
+  "large_files": [
+    {
+      "path": "docs/qualification/model-release-20261108/campaign-summary.json",
+      "bytes": 5786812
+    }
+  ],
+  "media_files": {
+    ".png": 41,
+    ".wav": 28,
+    ".pdf": 1,
+    ".jpg": 2
+  },
+  "disposition": "Historical evidence under docs/qualification and docs/benchmarks keeps its original absolute paths because it is hash-pinned to the release that produced it. New evidence must be path-clean."
+}

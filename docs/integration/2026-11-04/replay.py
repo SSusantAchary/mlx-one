@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 p = argparse.ArgumentParser(description=__doc__)
@@ -38,7 +39,8 @@ def run(name, script, *args):
         (output / (name + ".stderr")).open("x") as stderr,
     ):
         subprocess.run(
-            command, cwd="/private/tmp", env=env, stdout=stdout, stderr=stderr, check=True
+            command, cwd=tempfile.gettempdir(), env=env, stdout=stdout, stderr=stderr,
+            check=True
         )
     print("PASS", name, flush=True)
 

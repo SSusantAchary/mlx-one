@@ -141,10 +141,15 @@ jobs:
       - name: Verify artifact identity and release approvals
         env:
           EVIDENCE: ${{ inputs.evidence }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           sha256sum -c SHA256SUMS
           test "$(cat RELEASE_COMMIT)" = "$(git rev-parse HEAD)"
-          python scripts/release/validate.py --evidence "$EVIDENCE" --publication
+          if [ "$PUBLISH" = "true" ]; then
+            python scripts/release/validate.py --evidence "$EVIDENCE" --publication
+          else
+            python scripts/release/validate.py --evidence "$EVIDENCE"
+          fi
 
   publication:
     if: ${{ inputs.publish }}

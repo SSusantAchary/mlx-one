@@ -95,7 +95,7 @@ def main():
         return
     root = Path(
         tempfile.mkdtemp(
-            prefix="mlx-kilo-", dir="/private/tmp" if Path("/private/tmp").is_dir() else None
+            prefix="mlx-kilo-", dir=tempfile.gettempdir()
         )
     )
     workspace = root / "workspace"
