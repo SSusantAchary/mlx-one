@@ -29,5 +29,18 @@
     "publication_status": "PENDING",
     "notes": "docs/releases/0.1.5-github.md"
   },
-  "artifacts": []
+  "artifacts": [
+    {
+      "filename": "mlx_one-0.1.5-py3-none-any.whl",
+      "sha256": "15adb5e818d34cb3fec2f6eb5a73765ad68adf99d2a4f381ce04c6efd3fe945c",
+      "bytes": 2076636,
+      "status": "PASS"
+    },
+    {
+      "filename": "mlx_one-0.1.5.tar.gz",
+      "sha256": "24588027ce3b633f24344046f31c1105149586c0a92b80a77cd0fc360c010a29",
+      "bytes": 1807671,
+      "status": "PASS"
+    }
+  ]
 }
