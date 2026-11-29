@@ -30,8 +30,23 @@ test-results/
 /local/
 *.md
 !/README.md
+!/docs/releases/*.md
 /references_libs/
 /scripts/qualification/checkpoint-paths.local.json
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Local checkpoint and model artifacts (never commit weights)
+*.safetensors
+*.gguf
+*.mlx
+*.bin
+/checkpoints/
+/models/
+/model/
 
 # Generated machine-specific results
 /qualification/results/

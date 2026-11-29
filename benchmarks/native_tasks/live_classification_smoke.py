@@ -7,6 +7,7 @@ import os
 import signal
 import socket
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -45,7 +46,8 @@ environment = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
 environment.pop("PYTHONPATH", None)
 with args.log.open("x") as log:
     process = subprocess.Popen(
-        command, cwd="/private/tmp", env=environment, stdout=log, stderr=subprocess.STDOUT
+        command, cwd=tempfile.gettempdir(), env=environment, stdout=log,
+        stderr=subprocess.STDOUT
     )
     try:
         with httpx.Client(
