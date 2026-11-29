@@ -18,12 +18,52 @@
   <a href="https://pypi.org/project/mlx-one/0.1.4/"><img src="https://img.shields.io/badge/PyPI-0.1.4-15845d" alt="0.1.4 published on PyPI"></a>
 </p>
 
-[**Quick Start**](#quick-start) | [**Web UI**](#web-ui) | [**Performance**](#model-performance) · [VLM](#vision-language-model-performance) · [Audio](#audio-model-performance) · [OCR](#ocr-model-performance) | [**Models**](#supported-modalities-and-models) | [**Architecture**](#architecture) | [**APIs**](#python-cli-and-http-apis) | [**Documentation**](#documentation)
+[**Install**](#install-and-run) | [**Quick Start**](#quick-start) | [**Web UI**](#web-ui) | [**Performance**](#model-performance) · [VLM](#vision-language-model-performance) · [Audio](#audio-model-performance) · [OCR](#ocr-model-performance) | [**Models**](#supported-modalities-and-models) | [**Architecture**](#architecture) | [**APIs**](#python-cli-and-http-apis) | [**Documentation**](#documentation)
 
 MLX-One is a native inference library built on Apple's MLX framework for Apple
 Silicon. It brings text generation, vision-language inference, audio, OCR,
 embeddings and segmentation into one extensible stack, with shared model
 loading, execution and developer tooling.
+
+## Install and run
+
+MLX-One runs natively on Apple Silicon. Use macOS 15+ with Python 3.10+ and
+MLX 0.32.2. The published PyPI release is **0.1.4**; `main` is the **0.1.5**
+release candidate.
+
+```bash
+python -m pip install --upgrade "mlx-one[server]==0.1.4"
+mlx-one --version
+```
+
+Generate text with a pinned checkpoint:
+
+```python
+from mlx_one import Engine
+
+with Engine(model="openai-community/gpt2") as engine:
+    print(engine.generate("The future of local AI is", max_tokens=64).text)
+```
+
+Create an image from source. **Source-only until 0.1.5 ships in a tested
+wheel**; the published 0.1.4 wheel does not include the native image engine:
+
+```bash
+python -m pip install -e '.[server,vision]'
+mlx-one image generate mflux-community/flux2-klein-4b-mflux-q4 \
+  --prompt "A red fox in a snowy forest at dawn" \
+  --width 512 --height 512 --steps 4 --seed 17 \
+  --output ./fox.png
+```
+
+Start the HTTP server and open `http://127.0.0.1:8888` for the bundled Web UI:
+
+```bash
+mlx-one serve LiquidAI/LFM2-350M --inference-mode reference_dense \
+  --host 127.0.0.1 --port 8888 --alias lfm2-local
+```
+
+See [Quick Start](#quick-start) for the full setup and task examples.
 
 ## Web UI
 
@@ -174,6 +214,13 @@ low reasoning effort when context allows. Explicit user limits are preserved.
 Native sampling and eligible GPT-OSS execution have bounded optimizations;
 sustained long-response speed remains variable. Full 128K HTTP/tool workflows
 are not qualified by these short-context measurements.
+
+**0.1.5 is the current source candidate.** It adds the native Web UI Create
+Image flow, cached-token reporting, the Qwen2.5 continuous-batching matrix and
+the verified SSD prefix restart. Those features are source-only until the
+0.1.5 wheel passes the release-candidate smoke checks and is published. Paged
+KV performance, Q4/Q8 Gate D, Qwen3.5 MTP and MOSS-Image-SFT Q4 full-checkpoint
+validation remain under known limitations.
 
 [GitHub releases](https://github.com/SSusantAchary/mlx-one/releases).
 
@@ -578,6 +625,29 @@ Serve a complete local task bundle with `mlx-one serve ./bundle --alias local`.
 - [Supported Modalities and Models](#supported-modalities-and-models) for checkpoint scope.
 - [Python, CLI and HTTP APIs](#python-cli-and-http-apis) for request examples.
 - [GitHub releases](https://github.com/SSusantAchary/mlx-one/releases) for release history.
+
+## Contributing
+
+Contributions are welcome. Open an issue or pull request against `main`. Keep
+changes focused, include tests for behavior changes, and run the documentation
+and lint checks before opening a PR:
+
+```bash
+python scripts/release/check_documentation.py
+python scripts/release/check_lint.py
+python -m pytest --no-cov
+```
+
+CI is required on pull requests to `main`. Native-hardware and publication jobs
+are maintainer-triggered.
+
+## Security
+
+Do not open a public issue for a security problem. Use GitHub's private
+vulnerability reporting at
+https://github.com/SSusantAchary/mlx-one/security/advisories/new. Include the
+affected version, a minimal reproduction, and logs with secrets removed. See
+[SECURITY.md](SECURITY.md) for the full policy.
 
 ## Citation
 

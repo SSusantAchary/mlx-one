@@ -30,6 +30,7 @@ test-results/
 /local/
 *.md
 !/README.md
+!/SECURITY.md
 !/docs/releases/*.md
 /references_libs/
 /scripts/qualification/checkpoint-paths.local.json
