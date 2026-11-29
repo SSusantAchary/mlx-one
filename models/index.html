@@ -1,0 +1,3130 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="One stack. Native MLX. Built for Apple Silicon. Native inference, multimodal models, and measured performance.">
+      
+      
+        <meta name="author" content="S Susant Achary">
+      
+      
+        <link rel="canonical" href="https://ssusantachary.github.io/mlx-one/models/">
+      
+      
+      
+        <link rel="prev" href="../getting-started/">
+      
+      
+        <link rel="next" href="./workflows/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/brand/mark-orange.png">
+      <meta name="generator" content="zensical-0.1.0">
+    
+    
+      
+        <title>Choose a model - MLX-One</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="MLX-One" class="md-header__button md-logo" aria-label="MLX-One" data-md-component="logo">
+      
+  <img src="../assets/brand/mark-orange.png" alt="MLX-One">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MLX-One
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Choose a model
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/SSusantAchary/mlx-one" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SSusantAchary/mlx-one
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="MLX-One" class="md-nav__button md-logo" aria-label="MLX-One" data-md-component="logo">
+      
+  <img src="../assets/brand/mark-orange.png" alt="MLX-One">
+
+    </a>
+    MLX-One
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SSusantAchary/mlx-one" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SSusantAchary/mlx-one
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../insights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coverage & progress
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../insights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Supported models
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../releases/0.1.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0.1.5 release
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Choose a model
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Choose a model
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint-compatibility-and-admission" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint compatibility and admission
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#image-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Image generation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-the-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reading the evidence
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text-generation-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Text generation guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vision-language-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vision-language guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retrieval-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Retrieval guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audio-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Audio guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#segmentation-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Segmentation guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ocr-and-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OCR and documents
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classification-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classification guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model workflows
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/generate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Generate text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/serve/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Serve an HTTP API and chat UI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vision-language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/image-generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Generate images
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio and speech
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OCR and documents
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Embeddings and reranking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./segmentation/sam3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Segmentation and tracking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inspect and plan memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="./workflows/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Models
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Models
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/gpt2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GPT-2
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/llama/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Llama and MiniCPM5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/qwen2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2 and Qwen2.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/qwen3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/lfm2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2 and LFM2.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/gemma3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gemma3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./language/t5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  T5 text-to-text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./embeddings/xlm_roberta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BGE-M3 and XLM-R retrieval
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./embeddings/nomic_bert/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Nomic embeddings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./vision_language/qwen2_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./vision_language/qwen2_5_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2.5-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./vision_language/qwen3_5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./vision_language/lfm2_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./audio/whisper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Whisper
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./audio/moonshine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moonshine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./audio/qwen3_asr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3-ASR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./audio/parakeet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parakeet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./audio/lfm2_audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2 Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./audio/kokoro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kokoro speech
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./segmentation/sam3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SAM3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../performance/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Performance
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Text generation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vision-language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OCR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP serving
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/serving-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Recent serving measurements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Methodology and evidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_11">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Checkpoint inventory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/admission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Admission policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python and CLI APIs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP compatibility
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Repository layout
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/development-guidelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development guidelines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Citation and license
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history/model-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Historical model audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../experimental/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Experimental
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Experimental
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimental/native-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Native tasks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimental/mlxboost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MLXBoost
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimental/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inference runtime
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimental/limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Known limitations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#checkpoint-compatibility-and-admission" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Checkpoint compatibility and admission
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#image-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Image generation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-the-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reading the evidence
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text-generation-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Text generation guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vision-language-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vision-language guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retrieval-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Retrieval guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audio-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Audio guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#segmentation-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Segmentation guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ocr-and-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OCR and documents
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classification-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classification guides
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="models-and-native-architecture-coverage">Models and native architecture coverage<a class="headerlink" href="#models-and-native-architecture-coverage" title="Permanent link">&para;</a></h1>
+<p>Use the table below to choose a supported workflow and open its exact
+Hugging Face checkpoint. The <a href="workflows/">model workflows</a>
+provide Python, CLI and HTTP examples.</p>
+<p>The current source tree covers eight modalities. The links below pin the
+Hugging Face checkpoints used by the documented workflows. Check the
+catalog for required conversion, precision, and task-specific limits.</p>
+<table>
+<thead>
+<tr>
+<th>Modality</th>
+<th>Supported workflow</th>
+<th>Checkpoint sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text generation</td>
+<td>Completion, chat, and text-to-text generation.</td>
+<td><a href="https://huggingface.co/openai-community/gpt2/tree/607a30d783dfa663caf39e06633721c8d4cfcd7e">gpt2</a>, <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775">Qwen2.5-0.5B-Instruct</a>, <a href="https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca">Qwen3-0.6B</a>, <a href="https://huggingface.co/LiquidAI/LFM2-350M/tree/0b6ea934a94b880d1048cbcba45a0d81ca721eb0">LFM2-350M</a>, <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct/tree/31b70e2e869a7173562077fd711b654946d38674">SmolLM2-1.7B-Instruct</a>, <a href="https://huggingface.co/google/gemma-3-1b-it/tree/dcc83ea841ab6100d6b47a070329e1ba4cf78752">gemma-3-1b-it</a>, <a href="https://huggingface.co/microsoft/Phi-3-mini-4k-instruct/tree/f39ac1d28e925b323eae81227eaba4464caced4e">Phi-3-mini-4k-instruct</a>, <a href="https://huggingface.co/LiquidAI/LFM2.5-24B-A2B-MLX-4bit/tree/667408d494bde191c2cb9dd4f4549827816b9275">LFM2.5-24B-A2B-MLX-4bit</a>, <a href="https://huggingface.co/mlx-community/gpt-oss-20b-MXFP4-Q4/tree/f356f2747216d7e98fee755df25987459fc19089">gpt-oss-20b-MXFP4-Q4</a>, <a href="https://huggingface.co/apple/OpenELM-270M/tree/e2b9003235d55a404567faf06e74883081c65e65">OpenELM-270M</a>, <a href="https://huggingface.co/mlx-community/Qwen1.5-MoE-A2.7B-4bit/tree/11aaad5b454a361ae33f19fb47b72bc74b3c3b55">Qwen1.5-MoE-A2.7B-4bit</a>, <a href="https://huggingface.co/google-t5/t5-small/tree/df1b051c49625cf57a3d0d8d3863ed4d13564fe4">t5-small</a></td>
+</tr>
+<tr>
+<td>Vision-language</td>
+<td>Single-image and text inference.</td>
+<td><a href="https://huggingface.co/mlx-community/Qwen2-VL-2B-Instruct-4bit/tree/01af461cdb9574acc09084a0ef94e216e142b085">Qwen2-VL-2B-Instruct-4bit</a>, <a href="https://huggingface.co/mlx-community/Qwen2.5-VL-3B-Instruct-4bit/tree/46d4cf06a06ffc1a766c214174f9cbed2f45bcab">Qwen2.5-VL-3B-Instruct-4bit</a>, <a href="https://huggingface.co/mlx-community/Qwen3.5-0.8B-4bit/tree/da28692b5f139cb0ec58a356b437486b7dac7462">Qwen3.5-0.8B-4bit</a>, <a href="https://huggingface.co/mlx-community/LFM2-VL-450M-8bit/tree/2422c0686f1f1c6267640bc1f069ff4e8b06b8d0">LFM2-VL-450M-8bit</a></td>
+</tr>
+<tr>
+<td>Audio &amp; speech</td>
+<td>Transcription, alignment, voice activity detection, and speech generation.</td>
+<td><a href="https://huggingface.co/openai/whisper-tiny/tree/169d4a4341b33bc18d8881c4b69c2e104e1cc0af">whisper-tiny</a>, <a href="https://huggingface.co/UsefulSensors/moonshine-tiny/tree/390624ed33d594443aa4aa221f5b9f283b545b5a">moonshine-tiny</a>, <a href="https://huggingface.co/mlx-community/Qwen3-ASR-0.6B-8bit/tree/89e96d92ba34aca20b3e29fb10cc284097d1219f">Qwen3-ASR-0.6B-8bit</a>, <a href="https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3/tree/ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15">parakeet-tdt-0.6b-v3</a>, <a href="https://huggingface.co/mlx-community/Qwen3-ForcedAligner-0.6B-8bit/tree/0e1a68e91d815300c7c9754b2a7639378b23db15">Qwen3-ForcedAligner-0.6B-8bit</a>, <a href="https://huggingface.co/mlx-community/LFM2.5-Audio-1.5B-8bit/tree/a569a7805a8e3eae954c244e54ba811d479a12c2">LFM2.5-Audio-1.5B-8bit</a>, <a href="https://github.com/snakers4/silero-vad/tree/60b7ffa243625ebdc1070275a29f18c87843786a">Silero VAD (upstream)</a>, <a href="https://huggingface.co/hexgrad/Kokoro-82M/tree/f3ff3571791e39611d31c381e3a41a3af07b4987">Kokoro-82M</a></td>
+</tr>
+<tr>
+<td>Embeddings &amp; reranking</td>
+<td>Dense embeddings, sparse retrieval, ColBERT, and paired reranking.</td>
+<td><a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41">all-MiniLM-L6-v2</a>, <a href="https://huggingface.co/sentence-transformers/all-mpnet-base-v2/tree/e8c3b32edf5434bc2275fc9bab85f82640a19130">all-mpnet-base-v2</a>, <a href="https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/tree/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3">Qwen3-Embedding-0.6B</a>, <a href="https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/tree/e61197ed45024b0ed8a2d74b80b4d909f1255473">Qwen3-Reranker-0.6B</a>, <a href="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/tree/9d727d7964d3e4fd093a0f01c7287ae814264e31">LFM2-ColBERT-350M</a>, <a href="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2/tree/233902d25c440f23af6f7d6e94d2946bac0bee0a">ms-marco-MiniLM-L6-v2</a>, <a href="https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a">bge-small-en-v1.5</a>, <a href="https://huggingface.co/BAAI/bge-m3/tree/5617a9f61b028005a4858fdac845db406aefb181">bge-m3</a>, <a href="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/e8f8c211226b894fcb81acc59f3b34ba3efd5f42">paraphrase-multilingual-MiniLM-L12-v2</a>, <a href="https://huggingface.co/BAAI/bge-reranker-v2-m3/tree/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e">bge-reranker-v2-m3</a>, <a href="https://huggingface.co/nomic-ai/nomic-embed-text-v1.5/tree/e9b6763023c676ca8431644204f50c2b100d9aab">nomic-embed-text-v1.5</a>, <a href="https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3">multilingual-e5-small</a></td>
+</tr>
+<tr>
+<td>OCR &amp; documents</td>
+<td>Line recognition and page transcription.</td>
+<td><a href="https://huggingface.co/microsoft/trocr-base-printed/tree/93450be3f1ed40a930690d951ef3932687cc1892">trocr-base-printed</a>, <a href="https://huggingface.co/mlx-community/GOT-OCR2_0-4bit/tree/0e28c87720de5d8af67389a0444cf8397524cb61">GOT-OCR2_0-4bit</a>, <a href="https://huggingface.co/microsoft/Florence-2-base-ft/tree/f6c1a25888ffc1d945ee8a1a77ac833c7303d46e">Florence-2-base-ft</a>, <a href="https://huggingface.co/mlx-community/PaddleOCR-VL-1.5-4bit/tree/3404726b40ac30b6e4e3d37c504e3f96c9c6c984">PaddleOCR-VL-1.5-4bit</a>, <a href="https://huggingface.co/lightonai/LightOnOCR-2-1B/tree/be7c41313c30e940fe5571de59e5fabc779e00c8">LightOnOCR-2-1B</a>, <a href="https://huggingface.co/mlx-community/DeepSeek-OCR-4bit/tree/4958b6b0d46d7dc3cf27556989dab659996ea426">DeepSeek-OCR-4bit</a></td>
+</tr>
+<tr>
+<td>Image &amp; video segmentation</td>
+<td>SAM3 image prompts, video segmentation, and tracking.</td>
+<td><a href="https://huggingface.co/facebook/sam3/tree/3c879f39826c281e95690f02c7821c4de09afae7">sam3</a></td>
+</tr>
+<tr>
+<td>Classification &amp; extraction</td>
+<td>Sentiment, named entities, and image classification.</td>
+<td><a href="https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english/tree/714eb0fa89d2f80546fda750413ed43d93601a13">distilbert-base-uncased-finetuned-sst-2-english</a>, <a href="https://huggingface.co/dslim/bert-base-NER/tree/d1a3e8f13f8c3566299d95fcfc9a8d2382a9affc">bert-base-NER</a>, <a href="https://huggingface.co/openai/clip-vit-base-patch32/tree/3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268">clip-vit-base-patch32</a>, <a href="https://huggingface.co/google/vit-base-patch16-224/tree/3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3">vit-base-patch16-224</a></td>
+</tr>
+<tr>
+<td>Image generation</td>
+<td>Text-to-image through the native engine and Web UI. Checkpoint-level qualification varies.</td>
+<td><a href="https://huggingface.co/mflux-community/flux2-klein-4b-mflux-q4/tree/794cd159538149ad9830848508c31f0ea7088e58">FLUX.2 Klein 4B Q4</a>, <a href="https://huggingface.co/mflux-community/z-image-turbo-mflux-q4/tree/f427e257d8e6ffa03edd4d9ac554a05809da456c">Z-Image Turbo Q4</a>, <a href="https://huggingface.co/mflux-community/moss-image-sft-mflux-q4/tree/bc3b8a2c0bfa5919d9ba18101633dca007a9a6b6">MOSS-Image-SFT Q4</a></td>
+</tr>
+</tbody>
+</table>
+<p>Additional native text paths include <a href="https://huggingface.co/mlx-community/Llama-3.2-1B-Instruct-4bit/tree/08231374eeacb049a0eade7922910865b8fce912">Llama 3.2 1B Instruct Q4</a> and <a href="https://huggingface.co/Youssofal/Inkling-2-Mini-MTPLX-Bare-Speed">Inkling 2 Mini Bare Speed</a>.
+Inkling support here covers text generation.</p>
+<p>The historical release cohort covers 45 architecture types and 50 verified
+checkpoint profiles across seven modalities. SAM3 uses the same checkpoint
+across four execution types. Image generation is tracked separately in the
+current source tree.
+<a href="https://github.com/SSusantAchary/mlx-one/blob/main/src/mlx_one/data/model_support_release_20261108.json">Release catalog</a> · <a href="https://github.com/SSusantAchary/mlx-one/blob/main/docs/qualification/batch-1-sub-6b/results.json">Additional qualification results</a></p>
+<h2 id="checkpoint-compatibility-and-admission">Checkpoint compatibility and admission<a class="headerlink" href="#checkpoint-compatibility-and-admission" title="Permanent link">&para;</a></h2>
+<p>Support requires model/state tests, native real-checkpoint execution and working
+relevant interfaces, with regression and distribution checks. Accuracy and
+performance measurements keep their own workloads and limits. There is no
+blanket experimental label for the supported primary workflows.</p>
+<ul>
+<li><a href="support/">Supported checkpoints and known limits</a>.</li>
+<li><a href="../reference/admission/">Functional admission policy</a> and
+  <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/model_support_release_20261108.json">machine-readable catalog</a>.</li>
+<li><a href="../performance/methodology/">Measured performance</a> preserves original protocols,
+  hardware and quality diagnostics.</li>
+<li><a href="../reference/checkpoints/">Historical text inventory</a>,
+  <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/model-catalog.md">candidate catalog</a> and
+  <a href="../experimental/">optional experiments</a> retain their distinct scopes.</li>
+</ul>
+<h2 id="image-generation">Image generation<a class="headerlink" href="#image-generation" title="Permanent link">&para;</a></h2>
+<p>The <a href="../guides/image-generation/">native image generation guide</a> covers FLUX.2 Klein
+4B, Z-Image Turbo, and MOSS-Image-SFT Q4, with Web UI and command-line examples.</p>
+<h2 id="reading-the-evidence">Reading the evidence<a class="headerlink" href="#reading-the-evidence" title="Permanent link">&para;</a></h2>
+<p><strong>Supported</strong> identifies a passing selected real-checkpoint workflow with model,
+interface and regression checks. Accuracy and performance measurements retain
+their own datasets, input bounds and hardware. Historical labels describe their
+original profiles and remain separate from the current support inventory.</p>
+<p>A supported model type does not admit every checkpoint size, precision, context,
+optional task or hardware configuration. Model-family guides explain native
+components; the linked current inventory identifies the tested primary operations.</p>
+<h2 id="text-generation-guides">Text generation guides<a class="headerlink" href="#text-generation-guides" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Family / registry type</th>
+<th>Native components</th>
+<th>Available workflow</th>
+<th>Evidence boundary</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPT-2 124M / 355M / 774M / 1.5B (<code>gpt2</code>)</td>
+<td>Learned positions, fused QKV, byte BPE, safe loading, cache, generation and streaming</td>
+<td>Completion, sampling, streaming</td>
+<td>Supported: <code>openai-community/gpt2</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/gpt2/">Docs</a></td>
+</tr>
+<tr>
+<td>T5 (<code>t5</code>)</td>
+<td>Encoder-decoder, relative attention, tied embeddings, strict loading</td>
+<td>Bounded greedy text-to-text generation and teacher forcing</td>
+<td>Supported: <code>google-t5/t5-small</code>, FP32, 512 encoder tokens; source checkout</td>
+<td><a href="language/t5/">Docs</a></td>
+</tr>
+<tr>
+<td>Llama / MiniCPM5 / SmolLM2 (<code>llama</code>)</td>
+<td>GQA, explicit head dimensions, RoPE, 4-bit MLX loading, multi-EOS generation</td>
+<td>Completion, template chat, quantized loading</td>
+<td>Supported: <code>HuggingFaceTB/SmolLM2-1.7B-Instruct</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/llama/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen2 / Qwen2.5 / Qwen2.5-Coder (<code>qwen2</code>)</td>
+<td>Dense Transformer, GQA, RoPE, cache</td>
+<td>Completion, template chat, streaming</td>
+<td>Supported: <code>Qwen/Qwen2.5-0.5B-Instruct</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/qwen2/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen3 dense (<code>qwen3</code>)</td>
+<td>Bias-free attention, Q/K norm, explicit head dimensions</td>
+<td>Completion, template chat, streaming</td>
+<td>Supported: <code>Qwen/Qwen3-0.6B</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/qwen3/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen2-MoE (<code>qwen2_moe</code>)</td>
+<td>Top-k experts, shared expert, router outputs</td>
+<td>Native quantized text generation</td>
+<td>Supported: <code>mlx-community/Qwen1.5-MoE-A2.7B-4bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/qwen2_moe/">Docs</a></td>
+</tr>
+<tr>
+<td>OpenELM 270M–3B (<code>openelm</code>)</td>
+<td>Layer-wise heads/FFN widths, fused QKV, GQA</td>
+<td>Completion with compatible tokenizer assets</td>
+<td>Supported: <code>apple/OpenELM-270M</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/openelm/">Docs</a></td>
+</tr>
+<tr>
+<td>LFM2 / LFM2.5 (<code>lfm2</code>)</td>
+<td>Hybrid convolution/attention decoder</td>
+<td>Hybrid text generation and chat</td>
+<td>Supported: <code>LiquidAI/LFM2-350M</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/lfm2/">Docs</a></td>
+</tr>
+<tr>
+<td>LFM2-MoE (<code>lfm2_moe</code>)</td>
+<td>Hybrid decoder and sparse expert routing</td>
+<td>Native hybrid text generation</td>
+<td>Supported: <code>LiquidAI/LFM2.5-24B-A2B-MLX-4bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/lfm2_moe/">Docs</a></td>
+</tr>
+<tr>
+<td>Gemma3 text (<code>gemma3_text</code>)</td>
+<td>Native text decoder and sliding attention</td>
+<td>Completion/chat, bounded sliding state</td>
+<td>Supported: <code>google/gemma-3-1b-it</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="language/gemma3/">Docs</a></td>
+</tr>
+<tr>
+<td>Phi3 (<code>phi3</code>)</td>
+<td>Native decoder and sliding attention</td>
+<td>Completion/chat, bounded sliding state</td>
+<td>Supported: <code>microsoft/Phi-3-mini-4k-instruct</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="../reference/admission/">Status</a></td>
+</tr>
+<tr>
+<td>GPT-OSS (<code>gpt_oss</code>)</td>
+<td>Native MoE, MXFP4 and packed TQ3 projections</td>
+<td>Native MXFP4 text generation; TQ3 remains a separate profile</td>
+<td>Supported: <code>mlx-community/gpt-oss-20b-MXFP4-Q4</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/native-moe/manual-inference.md">Docs</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="vision-language-guides">Vision-language guides<a class="headerlink" href="#vision-language-guides" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Family / registry type</th>
+<th>Native components</th>
+<th>Available workflow</th>
+<th>Evidence boundary</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen2-VL (<code>qwen2_vl</code>)</td>
+<td>Vision Transformer, 3D patches, merger, multimodal RoPE, image/video token insertion</td>
+<td>Native Python, image CLI, HTTP chat and SSE</td>
+<td>Supported: <code>mlx-community/Qwen2-VL-2B-Instruct-4bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="vision_language/qwen2_vl/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen2.5-VL (<code>qwen2_5_vl</code>)</td>
+<td>Window/full vision attention, biased SwiGLU vision tower, merger, multimodal RoPE</td>
+<td>Native Python, image CLI, HTTP chat and SSE</td>
+<td>Supported: <code>mlx-community/Qwen2.5-VL-3B-Instruct-4bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="vision_language/qwen2_5_vl/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen3.5 0.8B / 2B (<code>qwen3_5</code>)</td>
+<td>Hybrid gated-delta/full-attention text tower, learned/interpolated vision positions, multimodal RoPE</td>
+<td>Native text and static-image generation, CLI, HTTP/SSE</td>
+<td>Supported: <code>mlx-community/Qwen3.5-0.8B-4bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="vision_language/qwen3_5/">Docs</a></td>
+</tr>
+<tr>
+<td>LFM2-VL / LFM2.5-VL (<code>lfm2_vl</code>)</td>
+<td>SigLIP2 NaFlex, pixel unshuffle/projector, hybrid language model</td>
+<td>Native SigLIP2 NaFlex + hybrid decoder, Python/CLI/HTTP/SSE</td>
+<td>Supported: <code>mlx-community/LFM2-VL-450M-8bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="vision_language/lfm2_vl/">Docs</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="retrieval-guides">Retrieval guides<a class="headerlink" href="#retrieval-guides" title="Permanent link">&para;</a></h2>
+<p>Additional BERT profiles cover BGE-small, multilingual MiniLM, multilingual E5
+and a trained cross-encoder. Their pooling, prefixes and limits are documented
+in the <a href="workflows/#dense-retrieval-and-paired-reranking">retrieval workflows</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Family / registry type</th>
+<th>Native components</th>
+<th>Available workflow</th>
+<th>Evidence boundary</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT / all-MiniLM-L6-v2 (<code>bert</code>)</td>
+<td>BERT encoder, mean pooling, normalization, cosine</td>
+<td>Single-vector embeddings and similarity</td>
+<td>Supported: <code>sentence-transformers/all-MiniLM-L6-v2</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="embeddings/bert/">Docs</a></td>
+</tr>
+<tr>
+<td>XLM-R / BGE-M3 / BGE Reranker (<code>xlm-roberta</code>)</td>
+<td>Multilingual encoder, dense/sparse/ColBERT heads and scalar pair head</td>
+<td>Dense, sparse, token and hybrid retrieval; paired reranking</td>
+<td>FP32; reference/performance scope through 512 tokens; extra retrieval heads use Python/CLI</td>
+<td><a href="embeddings/xlm_roberta/">Docs</a></td>
+</tr>
+<tr>
+<td>Nomic Embed (<code>nomic_bert</code>)</td>
+<td>Rotary encoder, mean pooling and Matryoshka profiles</td>
+<td>Normalized full vectors and explicit 64/128/256/512/768-D profiles</td>
+<td>Supported: <code>nomic-ai/nomic-embed-text-v1.5</code>, FP32; through 512 tokens</td>
+<td><a href="embeddings/nomic_bert/">Docs</a></td>
+</tr>
+<tr>
+<td>MPNet / all-mpnet-base-v2 (<code>mpnet</code>)</td>
+<td>MPNet relative positions, mean pooling, normalization, cosine</td>
+<td>Single-vector embeddings and similarity</td>
+<td>Supported: <code>sentence-transformers/all-mpnet-base-v2</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="embeddings/mpnet/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen3 Embedding (<code>qwen3_embedding</code>)</td>
+<td>Final-token pooling, instructed queries, Matryoshka dimensions, normalization, cosine</td>
+<td>Instructed queries, dimensions, normalized vectors</td>
+<td>Supported: <code>Qwen/Qwen3-Embedding-0.6B</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="embeddings/qwen3_embedding/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen3 Reranker (<code>qwen3_reranker</code>)</td>
+<td>Official pair prompt, yes/no logit scoring, probabilities, stable ranking</td>
+<td>Pair scores, probabilities, stable ranking</td>
+<td>Supported: <code>Qwen/Qwen3-Reranker-0.6B</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="embeddings/qwen3_reranker/">Docs</a></td>
+</tr>
+<tr>
+<td>LFM2 ColBERT (<code>lfm2_colbert</code>)</td>
+<td>Token embeddings, masks, late-interaction MaxSim</td>
+<td>Lower-level token embeddings and masked MaxSim</td>
+<td>Supported: <code>LiquidAI/LFM2-ColBERT-350M</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="embeddings/lfm2_colbert/">Docs</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="audio-guides">Audio guides<a class="headerlink" href="#audio-guides" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Family / registry type</th>
+<th>Native components</th>
+<th>Available workflow</th>
+<th>Evidence boundary</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whisper / Distil-Whisper (<code>whisper</code>)</td>
+<td>Encoder-decoder, safe loading, log-Mel, BPE, decoding, language, timestamps, WER/CER</td>
+<td>Transcription, language detection, timestamps, WER/CER</td>
+<td>Supported: <code>openai/whisper-tiny</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="audio/whisper/">Docs</a></td>
+</tr>
+<tr>
+<td>Kokoro (<code>kokoro</code>)</td>
+<td>Native acoustic model, duration/pitch/noise prediction and waveform synthesis</td>
+<td>24 kHz mono English speech, Python/CLI/Engine/HTTP</td>
+<td>Supported: <code>hexgrad/Kokoro-82M</code>, <code>af_heart</code>, up to 510 phonemes / 30 seconds</td>
+<td><a href="audio/kokoro/">Docs</a></td>
+</tr>
+<tr>
+<td>Moonshine Tiny / Base (<code>moonshine</code>)</td>
+<td>Raw-waveform convolutions, GroupNorm, partial interleaved RoPE, encoder/cached decoder, tokenizer, greedy transcription</td>
+<td>Native offline English transcription, Python/CLI</td>
+<td>Supported: <code>UsefulSensors/moonshine-tiny</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="audio/moonshine/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen3-ASR 0.6B / 1.7B (<code>qwen3_asr</code>)</td>
+<td>Chunked Conv2D/audio encoder, Qwen3 decoder, strict BF16 loading, context/language prompts, accumulated-utterance streaming</td>
+<td>Native transcription and bounded accumulated-utterance streaming, Python/CLI</td>
+<td>Supported: <code>mlx-community/Qwen3-ASR-0.6B-8bit</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="audio/qwen3_asr/">Docs</a></td>
+</tr>
+<tr>
+<td>Qwen3-ForcedAligner 0.6B (<code>qwen3_forced_aligner</code>)</td>
+<td>Separate 5,000-class timestamp head, known-text units and boundary reconstruction</td>
+<td>Native known-text alignment, Python/CLI; not ASR</td>
+<td>Supported known-text alignment; TIMIT mean error 29.472 ms, p95 68.1875 ms; <a href="support/">record</a></td>
+<td><a href="audio/qwen3_asr/">Docs</a></td>
+</tr>
+<tr>
+<td>Parakeet TDT v2 / v3 (<code>parakeet_tdt</code>)</td>
+<td>Float32 FastConformer, LSTM predictor, joint token/duration heads, greedy offline transcription, strict safetensors loading</td>
+<td>Native offline transcription, Python/CLI; isolated v2 archive conversion</td>
+<td>Supported: <code>mlx-community/parakeet-tdt-0.6b-v3</code>; <a href="support/#current-supported-models">exact operations and evidence</a></td>
+<td><a href="audio/parakeet/">Docs</a></td>
+</tr>
+<tr>
+<td>LFM2.5 Audio (<code>lfm2_audio</code>)</td>
+<td>Native checkpoint loader, Conformer/LFM2, Depthformer and waveform codec</td>
+<td>Native ASR, TTS, speech-to-speech, Python/CLI/HTTP and ordered PCM streaming</td>
+<td>Supported pinned Q8 ASR/TTS/STS and applicable interfaces; Q4 accuracy diagnostics retained</td>
+<td><a href="audio/lfm2_audio/">Docs</a></td>
+</tr>
+<tr>
+<td>Silero VAD (<code>silero_vad</code>)</td>
+<td>Native recurrent voice-activity detection</td>
+<td>Python/CLI/HTTP VAD</td>
+<td>Supported speech/silence and state controls</td>
+<td><a href="../guides/audio/">Audio guide</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="segmentation-guides">Segmentation guides<a class="headerlink" href="#segmentation-guides" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Family / registry type</th>
+<th>Native components</th>
+<th>Available workflow</th>
+<th>Evidence boundary</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meta SAM3 (<code>sam3</code>, <code>sam3_tracker</code>, <code>sam3_tracker_video</code>, <code>sam3_video</code>)</td>
+<td><code>sam3</code>: ViT, feature pyramid, CLIP text/geometry encoders, DETR, presence scoring, masks; <code>sam3_tracker</code>: Point/box/mask prompts, two-way decoder, multimask prediction, refinement; <code>sam3_tracker_video</code>: Memory encoding/attention, object pointers, temporal state; <code>sam3_video</code>: Shared image backbone, detector/tracker association, object lifecycle, offline/streaming sessions</td>
+<td>Concept/point images and native composite/standalone offline/streaming video workflows</td>
+<td>All four registered SAM3 types supported for recorded workflows; <a href="support/">exact evidence</a></td>
+<td><a href="segmentation/sam3/">Docs</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="ocr-and-documents">OCR and documents<a class="headerlink" href="#ocr-and-documents" title="Permanent link">&para;</a></h2>
+<p>Native source paths cover TrOCR, GOT-OCR 2.0, Florence-2, PaddleOCR-VL 1.5,
+LightOnOCR 2 and DeepSeek-OCR. <a href="../guides/ocr/">OCR implementation and APIs</a>
+describes line crops, page transcription, region workflows and limitations.
+<a href="../performance/ocr/">OCR performance</a> retains the separate page
+and handwritten-line protocols, failures and truncations; experimental
+measurements are not full task qualification.</p>
+<p><a id="additional-experimental-tasks"></a></p>
+<h2 id="classification-guides">Classification guides<a class="headerlink" href="#classification-guides" title="Permanent link">&para;</a></h2>
+<p>ViT supervised images, DistilBERT sentiment, BERT NER and CLIP zero-shot
+classification have passing primary-workflow records. Silero VAD is counted under audio.</p>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Selected checkpoint</th>
+<th>Primary workflow</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>distilbert</code></td>
+<td><code>distilbert/distilbert-base-uncased-finetuned-sst-2-english</code></td>
+<td>text-classification</td>
+<td><a href="../reference/api/">API guide</a></td>
+</tr>
+<tr>
+<td><code>bert_token_classification</code></td>
+<td><code>dslim/bert-base-NER</code></td>
+<td>token-classification</td>
+<td><a href="../reference/api/">API guide</a></td>
+</tr>
+<tr>
+<td><code>clip</code></td>
+<td><code>openai/clip-vit-base-patch32</code></td>
+<td>zero-shot-image-classification</td>
+<td><a href="../reference/api/">API guide</a></td>
+</tr>
+<tr>
+<td><code>vit</code></td>
+<td><code>google/vit-base-patch16-224</code></td>
+<td>supervised 224×224 RGB classification; Python/CLI/Engine/HTTP</td>
+<td><a href="workflows/#vit-supervised-image-classification">ViT workflow and diagnostic limit</a></td>
+</tr>
+</tbody>
+</table>
+<p>SigLIP2, DETR, document/video QA and depth candidates retain their original
+blocked/helper status. RT-DETR inference is not implemented. These candidates
+are outside the supported primary-workflow inventory.</p>
+<hr />
+<p><a href="https://github.com/SSusantAchary/mlx-one/edit/main/docs/models/index.md">Edit this page</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../getting-started/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Get started">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Get started
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="./workflows/" class="md-footer__link md-footer__link--next" aria-label="Next: Model workflows">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Model workflows
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache 2.0 · S Susant Achary
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      
+        <script src="../assets/javascripts/insights.js"></script>
+      
+    
+  </body>
+</html>

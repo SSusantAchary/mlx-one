@@ -1,0 +1,3341 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="One stack. Native MLX. Built for Apple Silicon. Native inference, multimodal models, and measured performance.">
+      
+      
+        <meta name="author" content="S Susant Achary">
+      
+      
+        <link rel="canonical" href="https://ssusantachary.github.io/mlx-one/history/model-support/">
+      
+      
+      
+        <link rel="prev" href="../../reference/changelog/">
+      
+      
+        <link rel="next" href="../../experimental/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/brand/mark-orange.png">
+      <meta name="generator" content="zensical-0.1.0">
+    
+    
+      
+        <title>Historical model audit - MLX-One</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="MLX-One" class="md-header__button md-logo" aria-label="MLX-One" data-md-component="logo">
+      
+  <img src="../../assets/brand/mark-orange.png" alt="MLX-One">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MLX-One
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Historical model audit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/SSusantAchary/mlx-one" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SSusantAchary/mlx-one
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="MLX-One" class="md-nav__button md-logo" aria-label="MLX-One" data-md-component="logo">
+      
+  <img src="../../assets/brand/mark-orange.png" alt="MLX-One">
+
+    </a>
+    MLX-One
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SSusantAchary/mlx-one" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SSusantAchary/mlx-one
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../insights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coverage & progress
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../insights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Supported models
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/0.1.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0.1.5 release
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Choose a model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model workflows
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Generate text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/serve/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Serve an HTTP API and chat UI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vision-language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/image-generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Generate images
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio and speech
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OCR and documents
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Embeddings and reranking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/segmentation/sam3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Segmentation and tracking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inspect and plan memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../models/workflows/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Models
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Models
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/gpt2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GPT-2
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/llama/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Llama and MiniCPM5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/qwen2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2 and Qwen2.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/qwen3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/lfm2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2 and LFM2.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/gemma3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gemma3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/t5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  T5 text-to-text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/embeddings/xlm_roberta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BGE-M3 and XLM-R retrieval
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/embeddings/nomic_bert/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Nomic embeddings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/qwen2_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/qwen2_5_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2.5-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/qwen3_5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/lfm2_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/whisper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Whisper
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/moonshine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moonshine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/qwen3_asr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3-ASR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/parakeet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parakeet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/lfm2_audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2 Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/kokoro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kokoro speech
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/segmentation/sam3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SAM3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../performance/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Performance
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Text generation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vision-language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OCR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP serving
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/serving-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Recent serving measurements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Methodology and evidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_11">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Checkpoint inventory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/admission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Admission policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python and CLI APIs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP compatibility
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Repository layout
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/development-guidelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development guidelines
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Citation and license
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Historical model audit
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Historical model audit
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#counts-by-modality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Counts by modality
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#all-40-model-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        All 40 model types
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="All 40 model types">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#text-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Text generation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vision-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vision-language
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audio-speech" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Audio &amp; speech
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ocr-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OCR &amp; documents
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#embeddings-reranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Embeddings &amp; reranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#segmentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Segmentation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classification
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-distinctions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Important distinctions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-reproduce-the-inventory-and-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How to reproduce the inventory and review
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Evidence index
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../experimental/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Experimental
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Experimental
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/native-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Native tasks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/mlxboost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MLXBoost
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inference runtime
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Known limitations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#counts-by-modality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Counts by modality
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#all-40-model-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        All 40 model types
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="All 40 model types">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#text-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Text generation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vision-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vision-language
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audio-speech" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Audio &amp; speech
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ocr-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        OCR &amp; documents
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#embeddings-reranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Embeddings &amp; reranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#segmentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Segmentation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classification
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-distinctions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Important distinctions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-reproduce-the-inventory-and-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How to reproduce the inventory and review
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Evidence index
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../reference/checkpoints/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Reference
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="historical-qualification-audit-before-the-8-november-campaign">Historical qualification audit before the 8 November campaign<a class="headerlink" href="#historical-qualification-audit-before-the-8-november-campaign" title="Permanent link">&para;</a></h1>
+<p>This archived assessment preserves the pre-campaign 23/7/10 categories and their original evidence. See the <a href="../../models/support/">current supported models</a> and <a href="../../releases/0.1.1/">0.1.1 release notes</a> for current status.</p>
+<p><strong>Historical record only.</strong> The following S/P/A and experimental labels describe evidence available before execution. They are superseded by the current 40-model support inventory linked above.</p>
+<p><strong>23 of the 40 registered model types (57.5%) have documented bounded real-checkpoint functional or fixture evidence for at least one workflow. All 23 remain scoped/experimental; this is not full-model or production certification.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Audit category</th>
+<th style="text-align: right;">Model types</th>
+<th style="text-align: right;">Share of 40</th>
+<th>What this means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S — Scoped experimental functionality</strong></td>
+<td style="text-align: right;"><strong>23</strong></td>
+<td style="text-align: right;"><strong>57.5%</strong></td>
+<td>At least one pinned checkpoint/workflow has recorded functional smoke, experimental task admission, or a passing real-checkpoint fixture. Only that recorded scope is supported by the evidence.</td>
+</tr>
+<tr>
+<td><strong>P — Partial / measured / WIP</strong></td>
+<td style="text-align: right;"><strong>7</strong></td>
+<td style="text-align: right;"><strong>17.5%</strong></td>
+<td>Real checkpoint execution or benchmark evidence exists, but accuracy/task gates remain unresolved; it is not counted as a supported workflow in this conservative audit.</td>
+</tr>
+<tr>
+<td><strong>A — Architecture / checkpoint pending</strong></td>
+<td style="text-align: right;"><strong>10</strong></td>
+<td style="text-align: right;"><strong>25.0%</strong></td>
+<td>Native architecture/synthetic/kernel tests exist, but a qualifying full-checkpoint workflow is not established by the reviewed sources.</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>40</strong></td>
+<td style="text-align: right;"><strong>100%</strong></td>
+<td>Each registered model type is counted once.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Broad, fully qualified support across the advertised family/task surface: 0 established by these sources.</strong> This does not mean every workflow fails. Functional admission and administrative release approval are separate: pending release approval alone is not used to erase passing functional evidence.</p>
+<p>S/P/A are <strong>audit rollups</strong>, not new upstream registry statuses or promotions. The tables below preserve the actual scope and failures. A type can have one passing path and another blocked path; S never means that every size, precision, task or interface works. OCR's measured status is retained as P rather than upgraded from benchmark completion to general task support.</p>
+<h2 id="counts-by-modality">Counts by modality<a class="headerlink" href="#counts-by-modality" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Modality</th>
+<th style="text-align: right;">Registered types</th>
+<th style="text-align: right;">S: scoped functionality</th>
+<th style="text-align: right;">P: partial/measured/WIP</th>
+<th style="text-align: right;">A: checkpoint pending</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text generation</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>Vision-language</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Audio &amp; speech</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OCR &amp; documents</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Embeddings &amp; reranking</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>Segmentation</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>Classification</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>40</strong></td>
+<td style="text-align: right;"><strong>23</strong></td>
+<td style="text-align: right;"><strong>7</strong></td>
+<td style="text-align: right;"><strong>10</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="all-40-model-types">All 40 model types<a class="headerlink" href="#all-40-model-types" title="Permanent link">&para;</a></h2>
+<p>The six homepage cards contain 37 registered types; classification contributes the other three. The counts come from the actual <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/models/registry.py">native registry</a>, including <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/ocr/registry.py">OCR registrations</a>.</p>
+<p>These are model <strong>types</strong>, not 40 independent checkpoints or 40 unrelated architecture families. Sizes, quantizations and checkpoint revisions do not create additional entries; the four SAM3 types are separate registered image/tracking components of the same family. Qwen3.5 is counted once under its primary vision-language modality despite also supporting text paths. The separate 49-row dashboard counts checkpoint/task/precision profiles and must not be substituted for this denominator.</p>
+<h3 id="text-generation">Text generation<a class="headerlink" href="#text-generation" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gemma3_text</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Gemma3 1B text has bounded real-checkpoint functional smoke.</td>
+<td>Historical cached numerical differences and answer-quality limitations remain disclosed.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>gpt2</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>GPT-2 124M FP32; <code>EXPERIMENTAL_SUPPORTED</code>, real-checkpoint Python/CLI/HTTP/SSE smoke.</td>
+<td>Larger GPT-2 sizes and other workloads are not covered by the 124M test.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>gpt_oss</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>MXFP4 target is <code>ARCHITECTURE_IMPLEMENTED</code>; TQ3 target is <code>QUANTIZATION_BACKEND_TESTED</code>.</td>
+<td>Both pinned 20B targets lack qualifying full-checkpoint smoke. Older local HTTP runs do not identify these pinned targets.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>lfm2</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned LFM2-350M has <code>EXPERIMENTAL_SUPPORTED</code> functional smoke.</td>
+<td>No blanket LFM2/LFM2.5 family claim; retain block/precision-specific rejection limits.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>lfm2_moe</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>LFM2.5-24B-A2B target is <code>ARCHITECTURE_IMPLEMENTED</code>.</td>
+<td>Full-checkpoint download/manual smoke remains pending in the support manifest.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>llama</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned SmolLM2-1.7B and Llama-3.2-1B entries have <code>EXPERIMENTAL_SUPPORTED</code> functional smoke; MiniCPM5 has separate pinned gates.</td>
+<td>Does not qualify every Llama-compatible model. Training quality failures and broader qualification remain separate.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>openelm</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>Native architecture and synthetic tests are documented.</td>
+<td>Exact OpenELM checkpoint integration qualification is pending.</td>
+<td><a href="../../models/language/openelm/">Source</a></td>
+</tr>
+<tr>
+<td><code>phi3</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Phi-3 Mini-4K has bounded real-checkpoint functional smoke.</td>
+<td>Wider context, other precision and other Phi checkpoints remain unqualified.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen2</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned Qwen2.5 0.5B/1.5B Instruct entries have <code>EXPERIMENTAL_SUPPORTED</code> serving/runtime smoke.</td>
+<td>Size, revision and precision matter; Coder/training evidence and quality gates are separate.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen2_moe</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>Native architecture and synthetic tests are documented.</td>
+<td>No qualified real-checkpoint workflow recorded in the reviewed evidence.</td>
+<td><a href="../../models/language/qwen2_moe/">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen3</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Qwen3-0.6B pinned primary profile has <code>EXPERIMENTAL_SUPPORTED</code> functional smoke.</td>
+<td>Other sizes, precisions, devices and configured long contexts are not automatically admitted.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="vision-language">Vision-language<a class="headerlink" href="#vision-language" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lfm2_vl</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned Q8 450M and Q4 3B checkpoints record <code>CHECKPOINT_SMOKE_PASSED</code>.</td>
+<td>Experimental static-image scope; other revisions, video and wider workloads need evidence.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/vlm/benchmark_plan.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen2_5_vl</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned Q4 Qwen2.5-VL-3B static-image checkpoint records <code>CHECKPOINT_SMOKE_PASSED</code>.</td>
+<td>Dedicated document QA and video QA profiles are BLOCKED in native_tasks.json; their failures do not disappear because image chat passed.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/vlm/benchmark_plan.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen2_vl</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned Q4 Qwen2-VL-2B records <code>CHECKPOINT_SMOKE_PASSED</code>.</td>
+<td>Experimental static-image workflow; a video-capable architecture does not establish video task support.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/vlm/benchmark_plan.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen3_5</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Targeted 0.8B MLX Q4 image checkpoint records <code>CHECKPOINT_SMOKE_PASSED</code>.</td>
+<td>Different text/source/converted-Q4 profiles have separate qualification. The text converted-primary result remains unqualified.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/vlm/benchmark_plan.json">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="audio-speech">Audio &amp; speech<a class="headerlink" href="#audio-speech" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lfm2_audio</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>A10/A12: pinned Q4 checkpoint records <code>PASS_SCOPED</code> ASR and TTS waveform generation.</td>
+<td>A13 10-second speech-to-speech workload is FAILED/WIP; separate short-question success does not replace that failure. No listening/MOS qualification.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Source</a></td>
+</tr>
+<tr>
+<td><code>moonshine</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>A04–A05: Tiny and Base record <code>PASS_SCOPED</code> native offline English ASR.</td>
+<td>Streaming, timestamps, translation and broader workloads are not qualified.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Source</a></td>
+</tr>
+<tr>
+<td><code>parakeet_tdt</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>A09: pinned v3 MLX export has <code>PASS_SCOPED</code> native English transcription.</td>
+<td>A08 original v2 NeMo path remains WIP for parity; timestamps and broader qualification remain open.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen3_asr</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>A06–A07: pinned Q8 exports record <code>PASS_SCOPED</code> English transcription; the 0.6B has separate bounded language evidence.</td>
+<td>Publisher-BF16 exact-anchor discrepancies, remaining languages and streaming parity retain WIP status. Q8 functional execution is a different scope.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen3_forced_aligner</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>A11 ran the known-text alignment workload and records <code>PASS_SCOPED</code> execution, but its source status remains WIP.</td>
+<td>Completed execution is not alignment-accuracy qualification; current clip boundary accuracy is unmeasured and historical differences reached 800 ms against an 80-ms limit.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Source</a></td>
+</tr>
+<tr>
+<td><code>silero_vad</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>FP32 mono 16-kHz streaming VAD has functional/source-parity tests, shared APIs and clean-wheel evidence.</td>
+<td>EXPERIMENTAL; human segment-boundary quality and broad music/noise robustness remain open.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/native_tasks.json">Source</a></td>
+</tr>
+<tr>
+<td><code>whisper</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>A01–A03: Tiny, Large-v3-Turbo and Distil-large-v3 record <code>PASS_SCOPED</code> native transcription.</td>
+<td>Recorded real English fixture/corpus scopes only; language, translation and long-form scope vary.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ocr-documents">OCR &amp; documents<a class="headerlink" href="#ocr-documents" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deepseek_ocr</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>Pinned native Q4 DeepSeek-OCR has page/line benchmark evidence.</td>
+<td>Page test: 97/100 completed, 41 truncated, CER 51.2%; broader document quality remains unqualified.</td>
+<td><a href="../../performance/ocr/">Source</a></td>
+</tr>
+<tr>
+<td><code>florence2</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>Pinned native FP16 Florence-2 has page/line benchmark execution evidence.</td>
+<td>Page test: 97/100 completed, 61 truncated, CER 78.3%; handwriting CER 97.9% in the small line sample.</td>
+<td><a href="../../performance/ocr/">Source</a></td>
+</tr>
+<tr>
+<td><code>got_ocr2</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>Pinned native Q4 OCR has page/line benchmark execution evidence.</td>
+<td>Page test: 97/100 completed, 56 truncated, Markdown-reference CER 74.5%; this is experimental measurement, not full OCR task qualification.</td>
+<td><a href="../../performance/ocr/">Source</a></td>
+</tr>
+<tr>
+<td><code>lightonocr</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>Pinned native BF16 LightOnOCR-2-1B has page/line benchmark evidence.</td>
+<td>Page test: 97/100 completed, 64 truncated, CER 67.7%; broader document quality remains unqualified.</td>
+<td><a href="../../performance/ocr/">Source</a></td>
+</tr>
+<tr>
+<td><code>paddleocr_vl</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>Pinned native Q4 page transcription has page/line benchmark evidence.</td>
+<td>Page test: 97/100 completed, 53 truncated, CER 59.8%; separate layout pipeline is excluded.</td>
+<td><a href="../../performance/ocr/">Source</a></td>
+</tr>
+<tr>
+<td><code>trocr</code></td>
+<td><strong>P</strong> — Partial / measured / WIP</td>
+<td>Printed and handwritten checkpoints were measured on 10 cropped line images.</td>
+<td>No full-page support without line crops. Handwritten CER 4.4% / WER 10.6% is a small-sample result; printed checkpoint is an out-of-domain handwriting baseline.</td>
+<td><a href="../../performance/ocr/">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="embeddings-reranking">Embeddings &amp; reranking<a class="headerlink" href="#embeddings-reranking" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bert</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>all-MiniLM-style embedding implementation and synthetic validation; exact-checkpoint parity, quality and hardware qualification pending.</td>
+<td>Architecture coverage is not a qualified real-checkpoint retrieval workflow.</td>
+<td><a href="../../models/embeddings/bert/">Source</a></td>
+</tr>
+<tr>
+<td><code>lfm2_colbert</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>Token embeddings/MaxSim architecture exists; publisher checkpoint workflow unqualified and generic single-vector embed contract incompatible.</td>
+<td>Architecture coverage is not a qualified real-checkpoint retrieval workflow.</td>
+<td><a href="../../models/embeddings/lfm2_colbert/">Source</a></td>
+</tr>
+<tr>
+<td><code>mpnet</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>MPNet embedding implementation and synthetic validation; exact-checkpoint qualification pending.</td>
+<td>Architecture coverage is not a qualified real-checkpoint retrieval workflow.</td>
+<td><a href="../../models/embeddings/mpnet/">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen3_embedding</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>Instructed pooling/dimensions and synthetic tests; real-checkpoint retrieval quality/parity/hardware results unqualified.</td>
+<td>Architecture coverage is not a qualified real-checkpoint retrieval workflow.</td>
+<td><a href="../../models/embeddings/qwen3_embedding/">Source</a></td>
+</tr>
+<tr>
+<td><code>qwen3_reranker</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>Pair scoring, probabilities and synthetic tests; real-checkpoint quality/parity/hardware results unqualified.</td>
+<td>Architecture coverage is not a qualified real-checkpoint retrieval workflow.</td>
+<td><a href="../../models/embeddings/qwen3_reranker/">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="segmentation">Segmentation<a class="headerlink" href="#segmentation" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sam3</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned SAM3 native concept-image fixture passed the recorded reference gate.</td>
+<td>One retained truck mask; box exemplars, current-preprocessing recapture and wider quality remain pending. Package qualified=False.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/sam3-qualification-m4-32gb.md">Source</a></td>
+</tr>
+<tr>
+<td><code>sam3_tracker</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned SAM3 interactive image fixture passed the corrected-preprocessing gate.</td>
+<td>One positive center-point fixture; box prompts, refinement and automatic-mask parity remain open. Package qualified=False.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/sam3-qualification-m4-32gb.md">Source</a></td>
+</tr>
+<tr>
+<td><code>sam3_tracker_video</code></td>
+<td><strong>A</strong> — Architecture / checkpoint pending</td>
+<td>Standalone temporal-tracker architecture participates inside composite video execution.</td>
+<td>Composite sam3_video success does not independently qualify the standalone temporal tracker.</td>
+<td><a href="../../models/">Source</a></td>
+</tr>
+<tr>
+<td><code>sam3_video</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned composite SAM3 video passed separate offline/streaming 32-frame CPU-reference fixture gates.</td>
+<td>Controlled single-object rolled image, not natural multi-object video. MPS comparison failed and is retained; lifecycle/quality gates remain pending. Package qualified=False.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/sam3-qualification-m4-32gb.md">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="classification">Classification<a class="headerlink" href="#classification" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Audit status</th>
+<th>Recorded testing / functional scope</th>
+<th>Remaining limits</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bert_token_classification</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned BERT NER checkpoint has FP32 B1/B2 none/simple aggregation, functional/source parity and shared API/wheel evidence.</td>
+<td>EXPERIMENTAL; diagnostic strict-span F1 0.604 on 100 sentences; maximum 512 tokens; broader quality/release work pending.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/native_tasks.json">Source</a></td>
+</tr>
+<tr>
+<td><code>clip</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned CLIP checkpoint has audited local safetensors conversion, source parity, shared API/wheel evidence and small real-image tests.</td>
+<td>EXPERIMENTAL; one image and 1–10 labels only. The 100-label gate fails and that scope is rejected.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/native_tasks.json">Source</a></td>
+</tr>
+<tr>
+<td><code>distilbert</code></td>
+<td><strong>S</strong> — Scoped experimental functionality</td>
+<td>Pinned sentiment checkpoint has FP32 B1/B2 functional/source parity, SST-2 evaluation, Python/CLI/HTTP and wheel evidence.</td>
+<td>EXPERIMENTAL; maximum 512 tokens; broader regimes and release qualification pending.</td>
+<td><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/native_tasks.json">Source</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="important-distinctions">Important distinctions<a class="headerlink" href="#important-distinctions" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>No blanket family claim:</strong> the S group means that at least one documented workflow works in its recorded scope. It does not certify every architecture-compatible checkpoint, configured context length, quantization, language or device.</li>
+<li><strong>Preserved blocked paths:</strong> Qwen2.5-VL image chat smoke does not admit its separately BLOCKED document/video QA tasks. LFM2 Audio ASR/TTS completion does not turn the FAILED 10-second speech-to-speech case into a pass. SAM3 CPU-reference fixture success does not change the failed MPS comparison.</li>
+<li><strong>Boundary accuracy matters:</strong> ForcedAligner has successful execution but unresolved timing accuracy, so it stays in P. A11's <code>PASS_SCOPED</code> is an execution claim, not a word-boundary accuracy certificate.</li>
+<li><strong>Source and date matter:</strong> some older family summaries say checkpoint testing is pending; later pinned benchmark manifests record bounded execution. Where they differ, this audit records the later, narrower checkpoint result and retains unresolved broader gates. It never infers broad quality from speed.</li>
+<li><strong>The 49 dashboard profiles are a different set:</strong> ViT, SigLIP, DETR, RT-DETR and Depth Anything candidates appear there but are not part of the homepage's 40 registered types. Their statuses are not silently added to or subtracted from this table.</li>
+<li><strong>Historical tests versus local availability:</strong> recent cleanup removed several checkpoint weight files. Passing historical evidence remains documented, but tests using deleted weights require those exact checkpoints to be restored before replay. This report is not a claim that all weights are installed locally today.</li>
+<li><strong>No new qualification issued:</strong> official statuses, runtime defaults, manifests and benchmark measurements were not changed by this report.</li>
+</ul>
+<h2 id="how-to-reproduce-the-inventory-and-review">How to reproduce the inventory and review<a class="headerlink" href="#how-to-reproduce-the-inventory-and-review" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Read <code>builtin_registrations()</code> in <code>src/mlx_one/models/registry.py</code> and OCR's <code>CAPABILITIES</code>; group distinct registered types by primary modality. <code>website.insights.modality_coverage()</code> performs the same metadata-only enumeration without importing MLX.</li>
+<li>Match text types to <code>src/mlx_one/data/compatibility/alpha_release.json</code>; use the exact pinned checkpoint and primary precision, not just a similar model name.</li>
+<li>Match VLM types to <code>docs/benchmarks/vlm/benchmark_plan.json</code>, audio to <code>benchmarks/audio/checkpoints.json</code>, OCR to <code>docs/benchmarks/ocr/inventory.json</code> and its corpus reports, and native tasks to <code>src/mlx_one/data/native_tasks.json</code>.</li>
+<li>Read family guides for retrieval architecture-only status and the SAM3 qualification report for separate concept, interactive, standalone-temporal and composite-video scopes.</li>
+<li>Recalculate these 40 rows whenever a registry entry or its evidence changes. This is a dated audit, not an automatically generated qualification manifest.</li>
+</ol>
+<h2 id="evidence-index">Evidence index<a class="headerlink" href="#evidence-index" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../../reference/admission/">Functional admission policy</a></li>
+<li><a href="../../models/">Model index and evidence boundaries</a></li>
+<li><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/compatibility/alpha_release.json">Text support manifest</a></li>
+<li><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/vlm/benchmark_plan.json">VLM checkpoint plan</a></li>
+<li><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/benchmarks/audio/checkpoints.json">Audio checkpoint manifest</a> and <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/audio/coverage.md">coverage</a></li>
+<li><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/benchmarks/ocr/inventory.json">OCR inventory</a> and <a href="../../performance/ocr/">measured accuracy, failures and truncations</a></li>
+<li><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/src/mlx_one/data/native_tasks.json">Native task manifest</a> and <a href="../../experimental/native-tasks/">task evidence</a></li>
+<li><a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/sam3-qualification-m4-32gb.md">SAM3 partial qualification</a></li>
+</ul>
+<hr />
+<p><a href="https://github.com/SSusantAchary/mlx-one/edit/main/docs/qualification/history/model-status-before-20261108.md">Edit this page</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../../reference/changelog/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Changelog">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Changelog
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../experimental/" class="md-footer__link md-footer__link--next" aria-label="Next: Overview">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Overview
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache 2.0 · S Susant Achary
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      
+        <script src="../../assets/javascripts/insights.js"></script>
+      
+    
+  </body>
+</html>

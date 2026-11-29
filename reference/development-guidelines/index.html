@@ -1,0 +1,3694 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="One stack. Native MLX. Built for Apple Silicon. Native inference, multimodal models, and measured performance.">
+      
+      
+        <meta name="author" content="S Susant Achary">
+      
+      
+        <link rel="canonical" href="https://ssusantachary.github.io/mlx-one/reference/development-guidelines/">
+      
+      
+      
+        <link rel="prev" href="../roadmap/">
+      
+      
+        <link rel="next" href="../citation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/brand/mark-orange.png">
+      <meta name="generator" content="zensical-0.1.0">
+    
+    
+      
+        <title>Development guidelines - MLX-One</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="MLX-One" class="md-header__button md-logo" aria-label="MLX-One" data-md-component="logo">
+      
+  <img src="../../assets/brand/mark-orange.png" alt="MLX-One">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MLX-One
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Development guidelines
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/SSusantAchary/mlx-one" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SSusantAchary/mlx-one
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="MLX-One" class="md-nav__button md-logo" aria-label="MLX-One" data-md-component="logo">
+      
+  <img src="../../assets/brand/mark-orange.png" alt="MLX-One">
+
+    </a>
+    MLX-One
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SSusantAchary/mlx-one" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SSusantAchary/mlx-one
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../insights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coverage & progress
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../insights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Supported models
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/0.1.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  0.1.5 release
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Choose a model
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/workflows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model workflows
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Generate text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/serve/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Serve an HTTP API and chat UI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vision-language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/image-generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Generate images
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio and speech
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OCR and documents
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Embeddings and reranking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/segmentation/sam3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Segmentation and tracking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inspect and plan memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../models/workflows/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Models
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Models
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/gpt2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GPT-2
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/llama/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Llama and MiniCPM5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/qwen2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2 and Qwen2.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/qwen3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/lfm2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2 and LFM2.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/gemma3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Gemma3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/language/t5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  T5 text-to-text
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/embeddings/xlm_roberta/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BGE-M3 and XLM-R retrieval
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/embeddings/nomic_bert/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Nomic embeddings
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/qwen2_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/qwen2_5_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen2.5-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/qwen3_5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3.5
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/vision_language/lfm2_vl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2-VL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/whisper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Whisper
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/moonshine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Moonshine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/qwen3_asr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Qwen3-ASR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/parakeet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parakeet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/lfm2_audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LFM2 Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/audio/kokoro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Kokoro speech
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../models/segmentation/sam3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SAM3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../performance/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Performance
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Text generation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/vision/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vision-language
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/audio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Audio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OCR
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP serving
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/serving-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Recent serving measurements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Methodology and evidence
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_11">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpoints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Checkpoint inventory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admission/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Admission policy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python and CLI APIs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP compatibility
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Repository layout
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development guidelines
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development guidelines
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-policy-and-current-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Policy and current baseline
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-choose-work-that-grows-usable-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Choose work that grows usable coverage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-define-the-change-before-implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Define the change before implementation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-preserve-the-native-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Preserve the native architecture
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-configuration-weights-and-conversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Configuration, weights, and conversion
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-model-admission-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Model admission gates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-task-acceptance-by-modality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Task acceptance by modality
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-hugging-face-fixtures-and-reference-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Hugging Face fixtures and reference runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-public-apis-and-request-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Public APIs and request lifecycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-tests-python-compatibility-and-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. Tests, Python compatibility, and dependencies
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-performance-and-mlxboost" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Performance and MLXBoost
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-storage-downloads-and-cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        12. Storage, downloads, and cleanup
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-evidence-and-support-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        13. Evidence and support status
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-documentation-and-discoverability" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        14. Documentation and discoverability
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-licensing-and-distribution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        15. Licensing and distribution
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16-git-workflow-and-release-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        16. Git workflow and release handoff
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17-acceptance-criteria-by-change-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        17. Acceptance criteria by change type
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18-standard-verification-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        18. Standard verification commands
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="18. Standard verification commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#development-environment-and-ordinary-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Development environment and ordinary checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#native-execution-on-apple-silicon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Native execution on Apple Silicon
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documentation-and-pypi-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Documentation and PyPI description
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#candidate-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Candidate artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#19-pull-request-release-acceptance-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        19. Pull request / release acceptance record
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Citation and license
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../history/model-support/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Historical model audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../experimental/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Experimental
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Experimental
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/native-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Native tasks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/mlxboost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MLXBoost
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inference runtime
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../experimental/limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Known limitations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-policy-and-current-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Policy and current baseline
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-choose-work-that-grows-usable-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Choose work that grows usable coverage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-define-the-change-before-implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Define the change before implementation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-preserve-the-native-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Preserve the native architecture
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-configuration-weights-and-conversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Configuration, weights, and conversion
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-model-admission-gates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Model admission gates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-task-acceptance-by-modality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Task acceptance by modality
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-hugging-face-fixtures-and-reference-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Hugging Face fixtures and reference runs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-public-apis-and-request-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Public APIs and request lifecycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-tests-python-compatibility-and-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. Tests, Python compatibility, and dependencies
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-performance-and-mlxboost" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Performance and MLXBoost
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-storage-downloads-and-cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        12. Storage, downloads, and cleanup
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-evidence-and-support-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        13. Evidence and support status
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-documentation-and-discoverability" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        14. Documentation and discoverability
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-licensing-and-distribution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        15. Licensing and distribution
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16-git-workflow-and-release-handoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        16. Git workflow and release handoff
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17-acceptance-criteria-by-change-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        17. Acceptance criteria by change type
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18-standard-verification-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        18. Standard verification commands
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="18. Standard verification commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#development-environment-and-ordinary-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Development environment and ordinary checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#native-execution-on-apple-silicon" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Native execution on Apple Silicon
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documentation-and-pypi-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Documentation and PyPI description
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#candidate-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Candidate artifacts
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#19-pull-request-release-acceptance-record" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        19. Pull request / release acceptance record
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../checkpoints/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Reference
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="mlx-one-development-guidelines-v10">MLX-One development guidelines v1.0<a class="headerlink" href="#mlx-one-development-guidelines-v10" title="Permanent link">&para;</a></h1>
+<p>Version: <strong>1.0</strong> · Established: <strong>9 November 2026</strong> · Owner: <strong>project maintainer</strong>.</p>
+<p>These guidelines define how to grow MLX-One and accept future changes. They
+consolidate the native implementation approach, functional model admission,
+resource cleanup, packaging, and documentation practices used in the recent
+release work. They do not change runtime defaults or issue a new release approval.</p>
+<p><strong>Working standard:</strong> deliver a complete native workflow, test the behavior being
+claimed, retain reproducible evidence, and keep public documentation consistent.</p>
+<h2 id="1-policy-and-current-baseline">1. Policy and current baseline<a class="headerlink" href="#1-policy-and-current-baseline" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Follow the current <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/qualification/model-release-20261108/SUPPORT_POLICY.json">model support policy</a>
+  and <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/mlx-one_model_release_guide.md">model release guide</a>.</li>
+<li>The approved baseline is <strong>40 model types across seven modalities</strong>, with
+  checkpoint-specific primary workflows listed in <a href="../../models/support/">support status</a>.
+  This is a dated baseline, not a fixed limit or a claim about every checkpoint.</li>
+<li><strong>SUPPORTED</strong> means implementation tests, real checkpoint execution, relevant
+  public interfaces, regressions, and distribution checks passed for the stated
+  scope. Do not impose an automatic experimental label or an additional general
+  reliability certification on those supported workflows.</li>
+<li>Corpus accuracy, universal numerical tolerances, all-device comparisons, and
+  optional task extensions are not universal support gates. They become
+  acceptance criteria when the change explicitly claims that quality, numerical
+  behavior, hardware coverage, or extension.</li>
+<li>Loading failures, invalid task outputs, incorrect state, broken promised
+  interfaces, and regressions remain blockers. Optional diagnostics cannot excuse
+  those defects. Historical failed measurements must remain failed.</li>
+<li>Use the current support catalog and release decision for current claims.
+  Pre-campaign plans, old restricted-alpha manifests, and dated audit reports
+  retain their original scope; they do not override later reviewed decisions.</li>
+</ul>
+<h2 id="2-choose-work-that-grows-usable-coverage">2. Choose work that grows usable coverage<a class="headerlink" href="#2-choose-work-that-grows-usable-coverage" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Work</th>
+<th>Acceptance outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td>Regressions, incorrect loading/output/state, broken installation or supported interfaces</td>
+<td>Restore the affected supported workflow and add a regression check</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>New model types, checkpoint profiles, or missing primary modality workflows</td>
+<td>Complete native implementation, real checkpoint task, relevant interfaces, evidence, and documentation</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Shared processors, loaders, registries, and developer usability</td>
+<td>Demonstrate the affected workflows and preserve existing contracts</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Performance, batching, memory, and optional acceleration</td>
+<td>Reproducible benefit with the required correctness and lifecycle checks</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Coverage summaries, model explorer, benchmarks, and development milestones</td>
+<td>Derive displays from maintained manifests and recorded results</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>New training methods, speculative execution, or broader research claims</td>
+<td>Explicit scope, feature status, and method-specific acceptance before promotion</td>
+</tr>
+</tbody>
+</table>
+<p>Prefer a complete, useful vertical slice over registering many unfinished
+architectures. Reuse existing evidence and shared components when their identities
+and tested behavior still apply. Do not download new models merely to populate a
+dashboard or demonstrate that development activity occurred.</p>
+<h2 id="3-define-the-change-before-implementation">3. Define the change before implementation<a class="headerlink" href="#3-define-the-change-before-implementation" title="Permanent link">&para;</a></h2>
+<p>For each substantial change, record:</p>
+<ol>
+<li>The user problem and observable result, with a concrete input/output example.</li>
+<li>The model type, task, checkpoint/precision, public interfaces, and input bounds
+   involved; identify any excluded extensions.</li>
+<li>The affected shared components and existing workflows that could regress.</li>
+<li>Acceptance checks, fixtures, expected behavior, and any claim-specific
+   thresholds. Set thresholds before measuring the claim.</li>
+<li>Hardware, memory, storage, optional dependencies, and required model access.</li>
+<li>Documentation, evidence, compatibility, and release implications.</li>
+</ol>
+<p>Discuss large features and public interface changes through an issue or design
+record, following <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/CONTRIBUTING.md">CONTRIBUTING.md</a>. Routine fixes can use a
+focused pull request. A plan or source registration alone does not complete a
+milestone.</p>
+<h2 id="4-preserve-the-native-architecture">4. Preserve the native architecture<a class="headerlink" href="#4-preserve-the-native-architecture" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Native inference remains inside <code>mlx_one</code> on Apple MLX. Keep model equations,
+  processors, checkpoint loading, tokenization, and execution under their existing
+  package owners.</li>
+<li>Use configuration and registry metadata to select architectures and tasks.
+  Avoid model-name shortcuts and duplicate dispatch authorities.</li>
+<li>Reuse shared attention, normalization, RoPE, masking, MoE, cache, and processing
+  primitives where their semantics match. Keep family-specific behavior in the
+  relevant model package.</li>
+<li>Keep configuration, weight conversion, preprocessing, model forward,
+  generation, serving, and training responsibilities separate.</li>
+<li>Reuse the model implementation between inference and training where supported.
+  A new training path must not introduce a divergent inference model silently.</li>
+<li>Keep lightweight imports, registry listing, configuration, and artifact
+  inspection usable without initializing Metal or downloading assets.</li>
+<li>Upstream MLX libraries, Transformers, and Torch may be isolated conversion or
+  validation references. Do not add them to the native production path just to
+  obtain a passing result. Keep the existing explicit legacy extra separate.</li>
+<li>Preserve explicit execution selection and recorded fallback reasons. A request
+  for an unsupported native capability must not silently run a different model,
+  precision, task, or foreign runtime.</li>
+</ul>
+<p>See the <a href="../architecture/">architecture</a> and
+<a href="../repository/">package ownership</a> for existing boundaries. Dated
+implementation notes in those documents do not supersede current support status.</p>
+<h2 id="5-configuration-weights-and-conversion">5. Configuration, weights, and conversion<a class="headerlink" href="#5-configuration-weights-and-conversion" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Validate configuration, tensor names, dimensions, dtypes, masks, and architecture
+  options. Reject unsupported settings and unexplained missing or extra tensors.</li>
+<li>Make weight mapping explicit and deterministic. Document legitimate aliases,
+  tied weights, ignored source tensors, and conversion steps.</li>
+<li>Sanitizing an already sanitized bundle must not corrupt it. Exercise relevant
+  save/load and conversion round trips.</li>
+<li>Verify tokenizer vocabulary, BOS/EOS IDs, chat template, processor settings,
+  and the checkpoint's required assets together.</li>
+<li>Record storage precision separately from execution and cache precision. Affine
+  Q4/Q8, MXFP4, and TQ3 require their own loading and numerical contracts; similar
+  filenames do not make formats interchangeable.</li>
+<li>Use safe tensor loading for native checkpoints. Isolate any necessary legacy
+  conversion, identify trusted source bytes, and retain provenance. Do not enable
+  arbitrary remote code as a convenience fallback.</li>
+<li>Hash actual model/config/processor bytes with bounded-memory reads. Parameter
+  count and a model name are insufficient checkpoint identity.</li>
+</ul>
+<h2 id="6-model-admission-gates">6. Model admission gates<a class="headerlink" href="#6-model-admission-gates" title="Permanent link">&para;</a></h2>
+<p>Apply these gates to the advertised model profile. A support claim identifies:</p>
+<p><code>model type + checkpoint + immutable revision + asset/conversion identity + precision + task + interface + environment + input bounds</code></p>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Required work</th>
+<th>Acceptance criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G0 — Scope and identity</td>
+<td>Record checkpoint revision, assets, conversion, precision, fixtures, source identity, environment, and intended operations</td>
+<td>Every claimed result can be traced to the actual inputs and implementation</td>
+</tr>
+<tr>
+<td>G1 — Implementation contracts</td>
+<td>Test tiny native forward behavior, shapes/dtypes, masks, state/cache, loading, and relevant conversion/failure paths</td>
+<td>Applicable assertions pass; random weights only establish implementation behavior</td>
+</tr>
+<tr>
+<td>G2 — Real checkpoint task</td>
+<td>Load at least one exact checkpoint for the advertised profile and save actual task input/output</td>
+<td>Native execution performs the named task with valid output; loading alone is insufficient</td>
+</tr>
+<tr>
+<td>G3 — Relevant interfaces</td>
+<td>Exercise each advertised Python, CLI, HTTP, streaming, or session path</td>
+<td>Promised operations work and invalid inputs fail clearly; nonexistent interfaces need no artificial test</td>
+</tr>
+<tr>
+<td>G4 — Regression and distribution</td>
+<td>Run affected regressions, native checks where needed, and appropriate installed-artifact checks</td>
+<td>The change preserves existing supported behavior and the installed package contains the tested implementation/assets</td>
+</tr>
+<tr>
+<td>G5 — Evidence and review</td>
+<td>Save results/hashes, limits, cleanup receipt, usage, documentation, and maintainer decision</td>
+<td>Public claims match the reviewed evidence; task-owned downloaded weights are removed after results are secured</td>
+</tr>
+</tbody>
+</table>
+<p>Existing evidence can be reused if the relevant implementation and asset identity
+still match. Rerun affected gates after a change; shared runtime changes require
+coverage of the affected execution paths. A metadata or prose edit does not
+require downloading every model again.</p>
+<h2 id="7-task-acceptance-by-modality">7. Task acceptance by modality<a class="headerlink" href="#7-task-acceptance-by-modality" title="Permanent link">&para;</a></h2>
+<p>Choose fixtures for the actual model task. A generated tensor with the right
+shape, source file, or mock response does not replace a real checkpoint workflow.</p>
+<table>
+<thead>
+<tr>
+<th>Modality/task</th>
+<th>Minimum functional acceptance</th>
+<th>Additional checks only when claimed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text generation</td>
+<td>Correct tokenizer/template and BOS/EOS handling; real completion; prefill/decode, continuation/reset, and finite outputs</td>
+<td>Long context, tool calls, batching, speculative decoding, extra precisions</td>
+</tr>
+<tr>
+<td>Vision-language</td>
+<td>Known image and factual prompt; correct resize/grid/position/token handling; saved answer tied to image identity</td>
+<td>Multi-image, video, document QA, resolution or context expansion</td>
+</tr>
+<tr>
+<td>Audio: ASR</td>
+<td>Correct waveform/frontend/sample rate; saved transcript from real speech; silence/short-input handling and session state</td>
+<td>Languages, translation, timestamps, streaming, corpus WER/CER claims</td>
+</tr>
+<tr>
+<td>Audio: forced alignment</td>
+<td>Known transcript with independently timed speech; ordered boundaries inside audio; matched/unmatched-word accounting</td>
+<td>Specific boundary-error targets, languages, or broader corpus accuracy</td>
+</tr>
+<tr>
+<td>Audio: TTS / speech-to-speech</td>
+<td>Finite, nonempty waveform at the declared sample rate; bounded amplitude/duration and intelligible task output; real spoken input for STS</td>
+<td>Streaming chunk order/finalization, languages, TTFA/RTF, listening-study claims</td>
+</tr>
+<tr>
+<td>Audio: VAD</td>
+<td>Speech and silence fixtures; frame/context/recurrent state, bounded timestamps, reset/finalization and independent sessions</td>
+<td>Annotated boundary quality, languages or noise robustness</td>
+</tr>
+<tr>
+<td>OCR and documents</td>
+<td>Readable real line or page suited to the model; correct processor/prompt/decoding; saved recognizable text</td>
+<td>Layout, regions, tables, formulas, full-page coverage or corpus CER/WER</td>
+</tr>
+<tr>
+<td>Embeddings</td>
+<td>Finite vectors with correct dimensions, pooling/masking/normalization; saved relevant/dissimilar examples and batch consistency</td>
+<td>MTEB, retrieval scores, languages, dimensionality or length extensions</td>
+</tr>
+<tr>
+<td>Reranking / ColBERT</td>
+<td>Correct pair template or token-vector/MaxSim contract; padding exclusion, score direction, and meaningful fixture ranking</td>
+<td>Corpus retrieval metrics, batching limits, extra query/document profiles</td>
+</tr>
+<tr>
+<td>Segmentation</td>
+<td>Real masks with correct image transforms and prompt handling; valid output geometry</td>
+<td>Automatic masks, additional prompt modes, corpus IoU or other quality targets</td>
+</tr>
+<tr>
+<td>Video segmentation / tracking</td>
+<td>Real frames, temporal IDs, coordinate consistency, and session lifecycle; offline/streaming behavior for the advertised path</td>
+<td>Natural multi-object coverage, longer videos, additional reference parity</td>
+</tr>
+<tr>
+<td>Classification / NER / CLIP</td>
+<td>Correct label mapping and input bounds; appropriate class output, valid entity spans/aggregation, or image/text candidate matching</td>
+<td>Dataset accuracy/F1, multilingual behavior, calibrated confidence</td>
+</tr>
+</tbody>
+</table>
+<p>Subtasks are not interchangeable: transcription does not qualify alignment; line
+OCR does not qualify page layout; sentence embeddings do not qualify pair
+reranking; image segmentation does not qualify temporal tracking. Record a
+separate result for each promised task or materially different profile.</p>
+<h2 id="8-hugging-face-fixtures-and-reference-runs">8. Hugging Face fixtures and reference runs<a class="headerlink" href="#8-hugging-face-fixtures-and-reference-runs" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Prefer a small, suitable public Hugging Face dataset sample when available.
+  Record dataset ID, immutable revision or file hash, configuration, split,
+  selected row IDs, preprocessing, and permitted use.</li>
+<li>Use representative task inputs with known labels/annotations where needed.
+  Preserve sample hashes and expected behavior. A generated unit fixture is
+  useful for contracts but must be labeled synthetic.</li>
+<li>Keep normalization, evaluator version, prompts, generation parameters, and
+  random seeds in the result. Avoid tuning a quality claim against its test set.</li>
+<li>Use model-family references already identified in the
+  <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/mlx-one_model_release_guide.md">release guide</a>. Pin the reference implementation
+  and run it separately from the native environment.</li>
+<li>Compare meaningful task behavior, tensors, or state as appropriate. Cross-runtime
+  generated prose need not be identical unless an exact-output claim is made.</li>
+<li>Keep CER/WER/F1/PPL, retrieval, mask, and reference discrepancies visible as
+  measured. A policy change must not rewrite those scores or failure statuses.</li>
+<li>An HTTP 403, gated tokenizer, missing asset, or resource limit is a recorded
+  blocker for that profile. Continue independent models; use an authorized,
+  identity-verified local asset when available. Do not substitute a different
+  tokenizer or mark an unexecuted required check as passed.</li>
+</ul>
+<h2 id="9-public-apis-and-request-lifecycle">9. Public APIs and request lifecycle<a class="headerlink" href="#9-public-apis-and-request-lifecycle" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Public functions/classes require type hints, docstrings, clear input bounds,
+  and actionable errors. Keep Python, CLI, and HTTP semantics consistent for
+  operations exposed through more than one interface.</li>
+<li>Reuse the existing Engine/service/adapter boundaries. Preserve result schemas,
+  token/sample/frame usage, finish reasons, and requested/resolved configuration.</li>
+<li>Test affected stop/EOS behavior, streaming finalization, cancellation,
+  exceptions, context-manager cleanup, and independent request/session state.</li>
+<li>Prevent state leakage across users, requests, and model leases. Release cache,
+  memory reservations, handles, and temporary resources on completion and failure.</li>
+<li>Maintain backward compatibility. Explain intentional breaking changes, migration,
+  and versioning implications before accepting them.</li>
+<li>Training, adapters, checkpoint export, and speculative features need their own
+  affected correctness/save-load/restart checks. Their presence in source does
+  not expand an inference support claim.</li>
+</ul>
+<h2 id="10-tests-python-compatibility-and-dependencies">10. Tests, Python compatibility, and dependencies<a class="headerlink" href="#10-tests-python-compatibility-and-dependencies" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Ordinary unit tests are network-free and download no weights or datasets.
+  Keep backend-free contracts separate from explicit native/integration checks.</li>
+<li>Add meaningful regression tests for behavior changes and reproduced defects.
+  Do not add tests that merely copy the implementation or perform unrelated
+  research. Documentation-only changes need documentation checks.</li>
+<li>Use a fresh virtual environment and <code>python -m pip</code> / <code>python -m pytest</code> so
+  installation and tests use the same interpreter. Check <code>python -m pip check</code>.</li>
+<li>The currently advertised Python classifiers are <strong>3.10–3.13</strong>. Runtime,
+  dependency, and packaging changes must be checked against those advertised
+  versions as applicable; docs edits do not require repeating the full matrix.</li>
+<li>Respect the Python 3.10 floor: use compatible datetime and hashing APIs, and
+  an explicitly declared TOML fallback where needed. Compilation alone does not
+  demonstrate import, collection, or execution compatibility.</li>
+<li>Declare test and build dependencies explicitly. Build isolation does not
+  install build-backend dependencies into a pytest environment.</li>
+<li>Keep modality and server dependencies behind their appropriate extras.
+  Declare dependency bounds from reproduced compatibility evidence; do not
+  treat one Python 3.12 constraints snapshot as a universal lockfile.</li>
+<li>Preserve the tested MLX/Metal pairing. A backend/version upgrade requires
+  affected native execution and package/import checks, not only resolver success.</li>
+<li>Run the repository lint gate. Do not expand inherited lint debt, suppress new
+  findings broadly, or change tests/thresholds merely to obtain a green result.</li>
+<li>Record pass, fail, skip, blocked, and not-applicable separately. Missing Metal,
+  model access, or an optional dependency is not evidence that its test passed.</li>
+</ul>
+<p>See <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/requirements/README.md">dependency policy</a> and
+<a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/development.md">development checks</a>.</p>
+<h2 id="11-performance-and-mlxboost">11. Performance and MLXBoost<a class="headerlink" href="#11-performance-and-mlxboost" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Profile before optimizing. Identify the measured cost and keep an unchanged
+  baseline on the same hardware, software, precision, and workload.</li>
+<li>Record actual input/output counts, warmup, repetitions, timing boundaries,
+  batch/concurrency, cache state, synchronization, and completion conditions.</li>
+<li>Separate direct model, full task pipeline, Engine, CLI, and HTTP/SSE timings.
+  Do not present an HTTP speedup as a kernel improvement or mix incompatible
+  benchmark cohorts. Early EOS uses actual outputs, not the requested budget.</li>
+<li>Distinguish load/conversion peaks, MLX allocation peaks, process RSS, and cache
+  bytes; use explicit GB/GiB units. Do not infer parameter count from packed bytes.</li>
+<li>Require repeatable benefit and no new correctness, state, interface, or
+  resource regression for promotion. Keep raw runs and failed attempts.</li>
+<li>For a mathematically neutral host optimization, verify affected logits/state,
+  tokens, decoded output, lifecycle, and fallback against the unchanged baseline.
+  An inherited diagnostic failure need not veto that optimization if it is
+  unchanged and disclosed. An unexplained new difference blocks promotion.</li>
+<li>Changes to kernels, precision, reduction order, cache semantics, or forward
+  partitioning need the affected numerical/state tests.</li>
+<li>Keep acceleration opt-in and statuses separate from model support. Promotion
+  for a tested profile does not automatically enable a default or approve a new
+  package. Preserve explicit fallback and rollback.</li>
+</ul>
+<p>Use the <a href="../../performance/methodology/">benchmark methodology</a>,
+<a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/mlxboost/promotion-policy.md">optimization promotion policy</a>, and
+<a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/architecture/mlxboost-module-boundary.md">MLXBoost ownership boundary</a>.</p>
+<h2 id="12-storage-downloads-and-cleanup">12. Storage, downloads, and cleanup<a class="headerlink" href="#12-storage-downloads-and-cleanup" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Preflight disk space and total memory, including resident weights, execution
+   state, KV/cache, conversion temporaries, and download duplication.</li>
+<li>Run one GPU qualification workload at a time. Download only the exact assets
+   required; reuse shared checkpoint bytes for related components deliberately.</li>
+<li>Put campaign models/caches in a dedicated, ownership-marked work directory.
+   Keep evidence outside the directory scheduled for deletion.</li>
+<li>Save outputs, logs, metrics, identities, and checksums durably before cleanup.
+   If persistence fails, report it and secure the evidence before removing weights.</li>
+<li>Remove task-owned downloaded weights soon after all dependent results are
+   saved. Record deleted paths/bytes using portable, publishable references.</li>
+<li>Delete only paths verified to belong to that campaign. Check resolved paths
+   and ownership; never adopt existing user directories or delete an entire
+   shared Hugging Face cache as campaign cleanup.</li>
+<li>Preserve pre-existing user models and assets, including the protected
+   <code>~/models/gpt-oss-20b-MXFP4</code> and
+   <code>~/mlx-one-models/gpt-oss-20b-MXFP4-Q4</code> locations from this work.</li>
+<li>Record interrupted downloads, residual owned files, timeouts, and cleanup
+   failures. A checksum mismatch is a failed asset check, not a resumable pass.</li>
+</ol>
+<p>The <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/scripts/qualification/model_release_campaign.py">campaign runner</a> implements
+serial qualification and ownership-based cleanup. The presence of a cleanup
+script is not a substitute for checking which paths a particular run owns.</p>
+<h2 id="13-evidence-and-support-status">13. Evidence and support status<a class="headerlink" href="#13-evidence-and-support-status" title="Permanent link">&para;</a></h2>
+<p>Each admission or claim-changing result must identify:</p>
+<ul>
+<li>Source commit plus relevant source hashes when the worktree differs; runner
+  identity, commands, exit codes, timestamp, and environment.</li>
+<li>Checkpoint/revision, asset hashes, conversion, storage/execution precision,
+  tokenizer/processor, and task/interface settings.</li>
+<li>Fixture/dataset provenance, actual inputs and outputs, normalization/evaluator,
+  expected behavior, and measured results.</li>
+<li>Required checks, diagnostics, failures, skips, excluded scope, memory/storage
+  observations, and cleanup disposition.</li>
+<li>Candidate wheel identity when used, differences from the final artifact, and
+  the reviewed support or promotion decision.</li>
+</ul>
+<p>Use saved machine-readable records and readable summaries. Preserve original
+evidence; add a new dated result when behavior or policy changes. Do not relabel a
+failed diagnostic as a pass or claim a source smoke was an installed-wheel run.
+Exclude secrets, private fixtures, user-specific absolute paths, and model weights
+from publishable reports and distributions.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Public meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Applicable functional gates passed and reviewed</td>
+<td><strong>SUPPORTED</strong> for the exact documented profile</td>
+</tr>
+<tr>
+<td>Architecture or tiny tests only</td>
+<td>Implemented; real checkpoint support not established</td>
+</tr>
+<tr>
+<td>Required execution failed or could not run</td>
+<td>Failed/blocked for that scope, with the reason</td>
+</tr>
+<tr>
+<td>Optional experiment or unpromoted extension</td>
+<td>Its documented experimental/pending status, separate from the supported primary task</td>
+</tr>
+<tr>
+<td>Diagnostic missed a quality target</td>
+<td>Retain the failed metric; block that quality claim, without inventing a universal support veto</td>
+</tr>
+</tbody>
+</table>
+<p>Keep separate counts for registered model types, supported types, model families,
+checkpoint/precision/task profiles, revisions, tests, and modality coverage.
+Adding another checkpoint does not necessarily add a model type. Counts must
+reconcile with the registry and current support catalog; future growth must not
+be blocked by an unexplained hard-coded historical count.</p>
+<h2 id="14-documentation-and-discoverability">14. Documentation and discoverability<a class="headerlink" href="#14-documentation-and-discoverability" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Update the model guide, usage examples, limitations, support status, and release
+  notes when their user-visible facts change.</li>
+<li>Keep <a href="../../">README.md</a>, the packaged support catalog, and GitHub Pages
+  consistent. Derive model counts and dashboards from maintained data; use commits
+  and changelog entries for development milestones, not invented activity.</li>
+<li>A supported model guide identifies task, checkpoint/precision, installation
+  extras/assets, working example, input bounds, evidence, and known limits.</li>
+<li>Document optional experiments separately without applying their status to all
+  supported models. Architecture illustrations and roadmap items are not proof
+  that a workflow is shipped.</li>
+<li>Generate <code>README.pypi.md</code> from the main README. Do not maintain conflicting
+  descriptions by hand. Use working absolute source/image links for PyPI.</li>
+<li>Edit maintained website sources, not generated output. Build with strict
+  link/anchor checking; preserve existing navigation and visual style.</li>
+<li>Public CI tracking badges are currently omitted. Their absence does not remove
+  applicable local validation or disable the existing workflow. Do not restore
+  the tracker as part of unrelated development.</li>
+<li>Distinguish local preparation, maintainer approval, repository merge, Pages
+  deployment, and PyPI publication. Update publication claims after verification.</li>
+</ul>
+<p>See <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/docs/documentation-generation.md">documentation ownership</a> and
+<a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/website/README.md">site maintenance</a>.</p>
+<h2 id="15-licensing-and-distribution">15. Licensing and distribution<a class="headerlink" href="#15-licensing-and-distribution" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Retain Apache-2.0 project licensing and upstream licenses/notices for copied or
+  derived code, tokenizer assets, UI components, and conversion sources.</li>
+<li>Check model and dataset terms separately from source licensing. Record gated
+  access requirements without placing credentials in source, logs, or commands.</li>
+<li>Keep production dependencies minimal and declared. Review optional-reference
+  boundaries when adding a dependency or conversion tool.</li>
+<li>Exclude model weights, raw qualification trees, reference checkouts, caches,
+  private data, credentials, local archives, and development environments from
+  wheel/sdist payloads.</li>
+<li>Audit exact source, packaged data, UI assets, and notices against the candidate
+  artifacts. A successfully built wheel is not by itself a payload audit.</li>
+</ul>
+<h2 id="16-git-workflow-and-release-handoff">16. Git workflow and release handoff<a class="headerlink" href="#16-git-workflow-and-release-handoff" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Work on a focused branch; use an isolated worktree when other work is dirty.
+  Preserve unrelated user changes. Review the diff and stage intended files.</li>
+<li>Describe the concrete problem, resulting behavior, validation, limitations, and
+  compatibility impact in the pull request. Separate local results from hosted
+  checks and distinguish observed causes from suspected CI failures.</li>
+<li>Prepare changes locally for maintainer review. Under the current handoff,
+  the maintainer pushes, merges, publishes releases, and uploads PyPI artifacts.
+  Do not infer publication authorization from a request to prepare files.</li>
+<li>Keep package metadata, runtime/CLI version, release records, install examples,
+  tags, and release notes consistent with the chosen version.</li>
+<li>Build into a fresh candidate directory. Verify metadata, licenses, checksums,
+  import boundaries, and clean-wheel behavior outside the source checkout.</li>
+<li>Tie native model results to the actual candidate implementation. When the final
+  artifact differs, record and validate the difference; do not copy old hashes.</li>
+<li>Preserve validated artifacts. Rebuilding creates new identities and requires
+  refreshed artifact checks; do not replace a recorded wheel silently.</li>
+<li>Review the scope of release automation before invoking it. The legacy
+  restricted-alpha validators/workflow do not alone establish the later
+  40-model multimodal release. Extend automation explicitly rather than bypassing
+  its controls or treating a metadata-only pass as publication approval.</li>
+</ul>
+<h2 id="17-acceptance-criteria-by-change-type">17. Acceptance criteria by change type<a class="headerlink" href="#17-acceptance-criteria-by-change-type" title="Permanent link">&para;</a></h2>
+<p>Every applicable criterion must pass or have an explicit, reviewed disposition.
+Use <strong>N/A with a reason</strong> for an unrelated check, not a pretend pass. A missing
+required checkpoint/hardware run remains blocked for that claim. This is scoped
+acceptance, not a requirement to rerun every historical experiment.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Required acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Documentation or image only</td>
+<td>Correct facts/links/rendering; generated descriptions synced; strict site build when website output is affected; no model download required</td>
+</tr>
+<tr>
+<td>Bug fix</td>
+<td>Reproduced defect, meaningful regression check, affected functional path restored, related regressions pass</td>
+</tr>
+<tr>
+<td>New model type</td>
+<td>G0–G5, task pack, registry/loading integration, model guide, exact support record, installed package checks</td>
+</tr>
+<tr>
+<td>New checkpoint, precision, or conversion</td>
+<td>New profile identity, loader/contracts, real task result, affected interfaces/regressions, distinct limits</td>
+</tr>
+<tr>
+<td>Processor/tokenizer change</td>
+<td>Checkpoint asset identity, preprocessing/token boundaries, affected real task and interface replay</td>
+</tr>
+<tr>
+<td>Public API or schema change</td>
+<td>Contract/failure-mode tests, working advertised interfaces, lifecycle coverage where affected, compatibility/migration docs</td>
+</tr>
+<tr>
+<td>Shared cache/scheduler/runtime change</td>
+<td>Affected model/state types, isolation, stop/cancel/error cleanup, native regressions, real checkpoint replay appropriate to the changed paths</td>
+</tr>
+<tr>
+<td>Dependency, Python, MLX, or packaging change</td>
+<td>Fresh-environment resolution/import/tests across applicable advertised versions, native replay for backend changes, wheel/sdist and clean-install audit</td>
+</tr>
+<tr>
+<td>Performance or acceleration</td>
+<td>Comparable baseline/change measurements, correctness/state/lifecycle evidence, fallback/rollback, unchanged or explained diagnostics</td>
+</tr>
+<tr>
+<td>Training or other optional extension</td>
+<td>Method-specific correctness, state/save-load/restart tests as applicable, actual workflow evidence, explicit supported/experimental scope</td>
+</tr>
+<tr>
+<td>Accuracy, parity, context, language, or hardware claim</td>
+<td>Predeclared protocol/thresholds, pinned representative fixtures, reproducible measurements within that scope</td>
+</tr>
+<tr>
+<td>Release candidate</td>
+<td>Applicable changes accepted, current support/evidence reconciliation, native regressions, exact artifact checks, consistent docs/version, maintainer decision</td>
+</tr>
+</tbody>
+</table>
+<p>Do not waive a core execution defect to reach a target model count. Conversely,
+do not block an unrelated supported model because an optional benchmark or
+another modality's extension remains incomplete.</p>
+<h2 id="18-standard-verification-commands">18. Standard verification commands<a class="headerlink" href="#18-standard-verification-commands" title="Permanent link">&para;</a></h2>
+<p>Run from the repository root. Select the blocks appropriate to the change;
+integration runs may download only deliberately selected pinned assets. These
+commands document the workflow and are not a claim that this document reran it.</p>
+<h3 id="development-environment-and-ordinary-checks">Development environment and ordinary checks<a class="headerlink" href="#development-environment-and-ordinary-checks" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv-dev
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>.venv-dev/bin/activate
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>pip
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span><span class="w"> </span>build<span class="w"> </span>twine
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>python<span class="w"> </span>scripts/release/check_lint.py
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--junitxml<span class="o">=</span>test-results/pytest.xml
+</code></pre></div>
+<p>Use a separate environment for each other advertised Python version when its
+compatibility is affected. Do not reuse packages from another interpreter.</p>
+<h3 id="native-execution-on-apple-silicon">Native execution on Apple Silicon<a class="headerlink" href="#native-execution-on-apple-silicon" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">MLX_ONE_RUN_MLX_TESTS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>--junitxml<span class="o">=</span>test-results/pytest-metal.xml
+</code></pre></div>
+<p>This enables the native test cohort. Real-checkpoint qualification remains a
+separate task-specific run with the pinned plan and saved outputs; tiny native
+tests alone do not qualify a model. The campaign runner's arguments and ownership
+rules are in <a href="https://github.com/SSusantAchary/mlx-one/blob/ae70713648880cdb4649ae48432518ba6d5a089d/scripts/qualification/model_release_campaign.py">its source</a>.</p>
+<h3 id="documentation-and-pypi-description">Documentation and PyPI description<a class="headerlink" href="#documentation-and-pypi-description" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>scripts/release/pypi_readme.py
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python<span class="w"> </span>scripts/release/pypi_readme.py<span class="w"> </span>--check
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python<span class="w"> </span>scripts/release/check_documentation.py<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>mlx_one_development_guidelines_v1.0.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>README.md<span class="w"> </span>README.pypi.md
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>git<span class="w"> </span>diff<span class="w"> </span>--check
+</code></pre></div>
+<p>For website changes, use a separate documentation environment:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python3.12<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv-docs
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">source</span><span class="w"> </span>.venv-docs/bin/activate
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>website/requirements.txt
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>python<span class="w"> </span>website/build.py
+</code></pre></div>
+<h3 id="candidate-artifacts">Candidate artifacts<a class="headerlink" href="#candidate-artifacts" title="Permanent link">&para;</a></h3>
+<p>In the development environment, use a fresh directory and audit output for each
+candidate; the paths below are examples for a new candidate:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>scripts/release/pypi_readme.py<span class="w"> </span>--check
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>python<span class="w"> </span>-m<span class="w"> </span>build<span class="w"> </span>--outdir<span class="w"> </span>dist/release-candidate
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>python<span class="w"> </span>-m<span class="w"> </span>twine<span class="w"> </span>check<span class="w"> </span>--strict<span class="w"> </span>dist/release-candidate/*
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>python<span class="w"> </span>scripts/release/package_audit.py<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>--dist<span class="w"> </span>dist/release-candidate<span class="w"> </span>--output<span class="w"> </span>dist/release-candidate-audit.json
+</code></pre></div>
+<p>Install the exact wheel in a fresh environment and run outside the checkout.
+Check <code>python -m pip check</code>, CLI version, registry identity, optional import
+boundaries, and the relevant installed-task smoke. CLI/registry success alone
+does not establish real model execution. Record SHA-256 of the wheel and sdist.
+Use the <a href="../../releases/0.1.1-pypi/">PyPI handoff guide</a> for the existing release;
+adapt version/path references deliberately for a future one.</p>
+<h2 id="19-pull-request-release-acceptance-record">19. Pull request / release acceptance record<a class="headerlink" href="#19-pull-request-release-acceptance-record" title="Permanent link">&para;</a></h2>
+<p>Copy this record into the change description or its evidence summary:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Change / user-visible outcome:
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Source commit and relevant source hashes:
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Model types / checkpoint revisions / precisions:
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Tasks, interfaces, hardware, and input bounds:
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>Applicable acceptance criteria:
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>Checks run, commands, and saved result paths:
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Results: passed / failed / skipped / blocked / N/A with reasons:
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>Diagnostics and known limitations:
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>Regression and compatibility impact:
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>Artifact identity and clean-install checks, if applicable:
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>Dataset/model provenance and licensing:
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>Downloaded assets, cleanup receipt, and protected assets:
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>README / model guide / support catalog / website updates:
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>Maintainer decision and remaining publication steps:
+</code></pre></div>
+<p>A change is ready when its promised behavior works, applicable acceptance checks
+are satisfied, evidence and limits are reviewable, and documentation describes
+the same result. Merge readiness and permission to publish remain separate
+decisions.</p>
+<hr />
+<p><a href="https://github.com/SSusantAchary/mlx-one/edit/main/mlx_one_development_guidelines_v1.0.md">Edit this page</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../roadmap/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Development roadmap">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Development roadmap
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../citation/" class="md-footer__link md-footer__link--next" aria-label="Next: Citation and license">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Citation and license
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache 2.0 · S Susant Achary
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.path","navigation.sections","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d31f0ffa.min.js"></script>
+      
+        <script src="../../assets/javascripts/insights.js"></script>
+      
+    
+  </body>
+</html>
