@@ -94,6 +94,46 @@ def test_draft_verification_keeps_only_consumed_cache_rows(cancel):
     assert model.drafter.observed == ([] if cancel else [[1]])
 
 
+def test_affine_panel_comparison_qualifies_before_recording_success(monkeypatch):
+    from mlx_one.models.language.inkling2 import verify
+
+    def row_product(row):
+        return mx.ones((*row.shape[:-1], 4), dtype=mx.bfloat16)
+
+    weight = SimpleNamespace(
+        codes=mx.zeros((4, 32), dtype=mx.uint32),
+        bits=4,
+        group_size=64,
+        scales=mx.ones((4, 4), dtype=mx.bfloat16),
+        biases=mx.zeros((4, 4), dtype=mx.bfloat16),
+        product=row_product,
+    )
+    x = mx.zeros((1, 2, 256), dtype=mx.bfloat16)
+    monkeypatch.setattr(
+        verify, "_affine_kernel", lambda: lambda **_: [mx.zeros((1, 2, 4), dtype=mx.bfloat16)]
+    )
+    decisions = {}
+    token = verify.active.set(decisions)
+    try:
+        with pytest.raises(ValueError, match="failed bitwise qualification"):
+            verify.affine_panel(x, weight, mode="panel")
+        assert decisions == {("affine", 2, 4, 256, 4, 64): False}
+        assert mx.array_equal(verify.affine_panel(x, weight, mode="rowwise"), row_product(x)).item()
+    finally:
+        verify.active.reset(token)
+
+
+def test_inkling_panel_proofs_are_scoped_to_affine_mode(monkeypatch):
+    from mlx_one.models.language.inkling2.speculation import panel_signature
+
+    monkeypatch.delenv("MLX_ONE_INKLING_VERIFY_AFFINE", raising=False)
+    signatures = {panel_signature(4, 2048)}
+    for mode in ("panel", "rowwise"):
+        monkeypatch.setenv("MLX_ONE_INKLING_VERIFY_AFFINE", mode)
+        signatures.add(panel_signature(4, 2048))
+    assert len(signatures) == 3
+
+
 @pytest.mark.parametrize(("consumed", "cancel"), [(0, False), (1, False), (3, False),
                                                  (5, False), (5, True)])
 @pytest.mark.parametrize("async_commit", [False, True])
