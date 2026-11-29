@@ -18,12 +18,17 @@
     },
     "public_file_audit": {
       "status": "PASS",
-      "tracked_files": 3517,
-      "historical_path_files": 438,
+      "tracked_files": 3526,
+      "historical_path_files": 439,
       "new_path_files": 0,
       "secret_findings": 0,
       "large_files": 1,
-      "media": {"png": 41, "wav": 28, "jpg": 2, "pdf": 1}
+      "media": {
+        "png": 41,
+        "wav": 28,
+        "jpg": 2,
+        "pdf": 1
+      }
     },
     "documentation": {
       "status": "PASS",
