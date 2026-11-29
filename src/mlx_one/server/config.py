@@ -48,6 +48,11 @@ class ServerConfig:
     context_shift: bool = False
     cache_type_k: CacheType = "f16"
     cache_type_v: CacheType = "f16"
+    ssd_cache_directory: str | None = None
+    ssd_cache_budget_bytes: int = 0
+    ssd_staging_budget_bytes: int = 256 * 1024**2
+    ssd_max_entries: int = 128
+    principal_secret: str | None = None
     spec_type: Literal["none", "draft-mtp"] = "none"
     spec_draft_n_max: int = 3
     transcription_enabled: bool = False
@@ -131,10 +136,18 @@ class ServerConfig:
             or self.cache_type_v not in supported_cache_types
         ):
             raise ValueError("unsupported KV cache type")
+        if bool(self.ssd_cache_directory) != (self.ssd_cache_budget_bytes > 0):
+            raise ValueError("SSD prefixes require an explicit directory and positive budget")
+        if (self.ssd_cache_budget_bytes < 0 or self.ssd_staging_budget_bytes < 1
+                or self.ssd_max_entries < 1):
+            raise ValueError("SSD prefix budgets must be positive")
+        if self.principal_secret is not None and not self.principal_secret:
+            raise ValueError("principal secret cannot be empty")
 
     def public_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result.pop("api_keys", None)
+        result.pop("principal_secret", None)
         return result
 
 

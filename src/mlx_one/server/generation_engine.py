@@ -72,6 +72,7 @@ class RuntimeStats:
     actual_prefill_tokens: int | None = None
     eligible_prefix_tokens: int | None = None
     matched_prefix_tokens: int | None = None
+    prefix_storage_tier: str | None = None
     prefix_publications: int | None = None
     publication_rejections: int | None = None
     queue_ms: float | None = None
@@ -108,6 +109,10 @@ class GenerationEngine:
         qualification_profile: dict[str, Any] | None = None,
         cache_type_k: str = "f16",
         cache_type_v: str = "f16",
+        ssd_cache_directory: str | None = None,
+        ssd_cache_budget_bytes: int = 0,
+        ssd_staging_budget_bytes: int = 256 * 1024**2,
+        ssd_max_entries: int = 128,
         mlxboost_config: Any = None,
     ) -> None:
         self.manager = manager
@@ -138,6 +143,10 @@ class GenerationEngine:
             prefix_cache_budget_bytes=prefix_cache_bytes,
             block_size_tokens=cache_block_size,
             key_type=cache_type_k, value_type=cache_type_v,
+            ssd_cache_directory=ssd_cache_directory,
+            ssd_cache_budget_bytes=ssd_cache_budget_bytes,
+            ssd_staging_budget_bytes=ssd_staging_budget_bytes,
+            ssd_max_entries=ssd_max_entries,
         )
         self._cache_runtime: CacheManager | None = None
         self._cache_bundle: Any | None = None
@@ -606,6 +615,7 @@ class GenerationEngine:
             actual_prefill_tokens=timings.prefill_tokens if timings.forwards else None,
             eligible_prefix_tokens=prepared.semantic_boundary,
             matched_prefix_tokens=len(cached_ids),
+            prefix_storage_tier=handle.metadata.get("prefix_storage_tier"),
             prefix_publications=int(handle.metadata.get("prefix_publications", 0)),
             publication_rejections=int(handle.metadata.get("publication_rejections", 0)),
             **timings.summary(),
@@ -689,6 +699,10 @@ class GenerationEngine:
         report["latest_completed_request"] = self.stats.to_dict()
         report["aggregate_metric_scope"] = "latest_completed_request"
         report["memory_pressure"] = self._pressure.stats() if self._pressure else None
+        report["cold_prefix"] = (
+            runtime.cold_prefix.stats()
+            if runtime is not None and runtime.cold_prefix is not None else None
+        )
         return report
 
     def cache_stats(self) -> dict[str, Any]:

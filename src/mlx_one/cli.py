@@ -505,6 +505,38 @@ def generate_command(
     show_default=True,
 )
 @click.option(
+    "--ssd-cache-dir",
+    type=click.Path(file_okay=False, dir_okay=True),
+    default=None,
+    help="Opt-in persistent prefix directory shared across server restarts.",
+)
+@click.option(
+    "--ssd-cache-mib",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Persistent prefix budget; required with --ssd-cache-dir.",
+)
+@click.option(
+    "--ssd-staging-mib",
+    type=click.IntRange(min=1),
+    default=256,
+    show_default=True,
+)
+@click.option(
+    "--ssd-max-entries",
+    type=click.IntRange(min=1),
+    default=128,
+    show_default=True,
+)
+@click.option(
+    "--principal-secret",
+    default=None,
+    envvar="MLX_ONE_PRINCIPAL_SECRET",
+    help="Stable secret so authenticated clients keep the same persistent namespace "
+         "across restarts; omit for per-process ephemeral namespaces.",
+)
+@click.option(
     "--cache-backend",
     type=click.Choice(["dense", "block"]),
     default=None,
@@ -603,6 +635,11 @@ def serve_command(
     prefill_chunk_size: int | None,
     max_batch_tokens: int | None,
     prefix_cache_mib: int,
+    ssd_cache_dir: str | None,
+    ssd_cache_mib: int,
+    ssd_staging_mib: int,
+    ssd_max_entries: int,
+    principal_secret: str | None,
     cache_backend: str | None,
     inference_mode: str | None,
     mlxboost_fast_decode: bool,
@@ -682,6 +719,11 @@ def serve_command(
             prefill_chunk_size=prefill_chunk_size or 512,
             max_batch_tokens=max_batch_tokens or 2048,
             prefix_cache_bytes=prefix_cache_mib * 1024**2,
+            ssd_cache_directory=ssd_cache_dir,
+            ssd_cache_budget_bytes=ssd_cache_mib * 1024**2,
+            ssd_staging_budget_bytes=ssd_staging_mib * 1024**2,
+            ssd_max_entries=ssd_max_entries,
+            principal_secret=principal_secret,
             cache_backend=cache_backend,
             inference_mode=inference_mode,
             mlxboost_config=MLXBoostConfig(fast_decode=mlxboost_fast_decode,
@@ -815,6 +857,10 @@ def serve_command(
                                        "ttft_budget_ms": config.ttft_budget_ms,
                                        "decode_gap_budget_ms": config.decode_gap_budget_ms},
                 cache_type_k=config.cache_type_k, cache_type_v=config.cache_type_v,
+                ssd_cache_directory=config.ssd_cache_directory,
+                ssd_cache_budget_bytes=config.ssd_cache_budget_bytes,
+                ssd_staging_budget_bytes=config.ssd_staging_budget_bytes,
+                ssd_max_entries=config.ssd_max_entries,
             )
             memory_admission = MemoryAdmission.detect()
             if inference_mode in ACTOR_MODES:

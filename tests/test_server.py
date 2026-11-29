@@ -327,3 +327,18 @@ def test_cached_tokens_in_json_and_sse(tmp_path: Path) -> None:
             assert usage_chunks, streamed.text
             assert usage_chunks[-1]["usage"]["prompt_tokens_details"]["cached_tokens"] == reused
             assert usage_chunks[-1]["usage"]["prompt_tokens"] == 10
+
+
+def test_runtime_never_exposes_principal_secret_or_api_keys(tmp_path: Path) -> None:
+    from mlx_one.server.config import ServerConfig
+
+    config = ServerConfig(api_keys=("client-key",), principal_secret="super-secret")
+    app = create_app(FakeManager(), FakeEngineEngine(), ui_dir=tmp_path, config=config)
+    with TestClient(app) as client:
+        response = client.get(
+            "/v1/runtime", headers={"Authorization": "Bearer client-key"})
+        assert response.status_code == 200, response.text
+        server = response.json()["server"]
+        assert "principal_secret" not in server
+        assert "api_keys" not in server
+        assert "super-secret" not in response.text

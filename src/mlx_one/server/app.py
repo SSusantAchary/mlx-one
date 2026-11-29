@@ -200,6 +200,10 @@ def create_app(
         cache_memory_budget_bytes=settings.cache_memory_budget_bytes,
         memory_pressure_config=settings.memory_pressure_config,
         cache_type_k=settings.cache_type_k, cache_type_v=settings.cache_type_v,
+        ssd_cache_directory=settings.ssd_cache_directory,
+        ssd_cache_budget_bytes=settings.ssd_cache_budget_bytes,
+        ssd_staging_budget_bytes=settings.ssd_staging_budget_bytes,
+        ssd_max_entries=settings.ssd_max_entries,
         qualification_registry=load_evidence(settings.qualification_evidence),
         qualification_profile=settings.qualification_profile or {
                                "context_tokens": settings.context_length,
@@ -336,7 +340,13 @@ def create_app(
     images = image_resolver or ImageResolver(allow_remote=False)
     bearer_dependency = Depends(bearer)
 
-    principal_secret = uuid.uuid4().bytes
+    principal_secret = (
+        settings.principal_secret.encode()
+        if settings.principal_secret is not None else uuid.uuid4().bytes
+    )
+    principal_prefix = (
+        "principal-stable:" if settings.principal_secret is not None else "principal:"
+    )
 
     async def authorize(
         request: Request,
@@ -360,7 +370,7 @@ def create_app(
                 "authentication_error",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        request.state.cache_namespace = "principal:" + hmac.new(
+        request.state.cache_namespace = principal_prefix + hmac.new(
             principal_secret, supplied.encode(), "sha256").hexdigest()
         return None
 
