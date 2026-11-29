@@ -274,3 +274,71 @@ def test_explicit_capability_failure_is_structured_for_both_response_modes(tmp_p
             assert response.status_code == 400
             assert response.json()["error"]["code"] == "MODEL_CAPABILITY_UNSUPPORTED"
             assert response.json()["error"]["type"] == "capability_error"
+
+
+class ReuseEngine(FakeEngineEngine):
+    def __init__(self, reused: int) -> None:
+        self.reused = reused
+
+    def stream(self, **kwargs):
+        cancel: threading.Event = kwargs["cancel"]
+        if not cancel.is_set():
+            yield GenerationEvent(text="Hello")
+            yield GenerationEvent(
+                finish_reason="stop",
+                metrics={
+                    "prompt_tokens": 10,
+                    "generated_tokens": 1,
+                    "reused_prompt_tokens": self.reused,
+                    "prompt_cache_hit": self.reused > 0,
+                    "time_to_first_token_ms": 12.5,
+                },
+            )
+
+
+def test_cached_tokens_in_json_and_sse(tmp_path: Path) -> None:
+    import json
+
+    payload = {"model": "test/model", "messages": [{"role": "user", "content": "Hi"}]}
+    # Cold miss, second-turn hit, and cache-disabled all report the same count
+    # in JSON and in the final SSE usage chunk.
+    for reused in (0, 6, 0):
+        app = create_app(FakeManager(), ReuseEngine(reused), ui_dir=tmp_path)
+        with TestClient(app) as client:
+            response = client.post("/v1/chat/completions", json=payload)
+            assert response.status_code == 200, response.text
+            body = response.json()
+            assert body["usage"]["prompt_tokens_details"]["cached_tokens"] == reused
+            assert body["mlx"]["reused_prompt_tokens"] == reused
+            assert body["mlx"]["time_to_first_token_ms"] == 12.5
+
+            streamed = client.post(
+                "/v1/chat/completions",
+                json={**payload, "stream": True,
+                      "stream_options": {"include_usage": True}},
+            )
+            assert streamed.status_code == 200, streamed.text
+            chunks = [
+                json.loads(line[len("data: "):])
+                for line in streamed.text.splitlines()
+                if line.startswith("data: ") and line != "data: [DONE]"
+            ]
+            usage_chunks = [chunk for chunk in chunks if chunk.get("usage")]
+            assert usage_chunks, streamed.text
+            assert usage_chunks[-1]["usage"]["prompt_tokens_details"]["cached_tokens"] == reused
+            assert usage_chunks[-1]["usage"]["prompt_tokens"] == 10
+
+
+def test_runtime_never_exposes_principal_secret_or_api_keys(tmp_path: Path) -> None:
+    from mlx_one.server.config import ServerConfig
+
+    config = ServerConfig(api_keys=("client-key",), principal_secret="super-secret")
+    app = create_app(FakeManager(), FakeEngineEngine(), ui_dir=tmp_path, config=config)
+    with TestClient(app) as client:
+        response = client.get(
+            "/v1/runtime", headers={"Authorization": "Bearer client-key"})
+        assert response.status_code == 200, response.text
+        server = response.json()["server"]
+        assert "principal_secret" not in server
+        assert "api_keys" not in server
+        assert "super-secret" not in response.text

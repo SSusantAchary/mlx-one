@@ -618,7 +618,13 @@ def execute(manifest):
         if profile.workload == "quality":
             from mlx_one.inference_qualification_worker import quality_run
 
-            scheduler.execute(lambda: quality_run(bundle, engine, profile, output))
+            if profile.inference_mode in ACTOR_MODES:
+                # The quality workload creates engines that submit to the shared
+                # device executor. Keep the worker's calling thread free to wait
+                # for those submissions without occupying the executor.
+                quality_run(bundle, engine, profile, output)
+            else:
+                scheduler.execute(lambda: quality_run(bundle, engine, profile, output))
             return
         if profile.workload == "parity":
             _, prompt = build_messages(bundle, profile.context_tokens,

@@ -113,7 +113,7 @@ def prefix_messages(bundle, target, ratio, group, index):
 def attention_microbench(bundle, profile):
     import mlx.core as mx
 
-    from mlx_one.engine.block_cache import BlockPool
+    from mlx_one.engine.arena import SegmentedPageArena
     from mlx_one.engine.paged import PagedKVCache, dequantize_page
     from mlx_one.engine.paged_attention import paged_attention
     from mlx_one.inference_baseline import TOLERANCES
@@ -123,7 +123,7 @@ def attention_microbench(bundle, profile):
     kv_heads = config.num_key_value_heads
     dim = config.hidden_size // heads
     dtype = mx.bfloat16 if profile.cache_type == "bf16" else mx.float16
-    pool = BlockPool(2**63 - 1, block_tokens=profile.page_tokens)
+    pool = SegmentedPageArena(2**63 - 1, block_tokens=profile.page_tokens)
     rows, reference, measurements = [], [], []
     try:
         for row in range(profile.slots):
