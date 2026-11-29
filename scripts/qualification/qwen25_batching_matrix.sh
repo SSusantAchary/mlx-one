@@ -30,6 +30,9 @@ PARALLELS="${PARALLELS:-1 2 4}"
 CLIENT_MULTIPLIER="${CLIENT_MULTIPLIER:-2}"
 INFERENCE_MODE="${INFERENCE_MODE:-experimental_dense_batch}"
 CACHE_TYPE="${CACHE_TYPE:-f16}"
+# Set PREFIX_CACHE_MIB=0 for the bounded-prefix control that isolates
+# retention costs from attention costs.
+PREFIX_CACHE_MIB="${PREFIX_CACHE_MIB:-512}"
 PROMPT_STYLE="${PROMPT_STYLE:-synthetic}"
 PROMPT_TEXT="${PROMPT_TEXT:-What is 2+2? Answer with one number.}"
 WORKLOADS="${WORKLOADS:-mixed}"
@@ -60,6 +63,7 @@ run_server() {
     --revision "$REVISION" \
     --inference-mode "$mode" \
     --parallel "$parallel" \
+    --prefix-cache-mib "$PREFIX_CACHE_MIB" \
     --cache-type-k "$CACHE_TYPE" --cache-type-v "$CACHE_TYPE" \
     --execution-dtype float16 \
     --port "$PORT" \
