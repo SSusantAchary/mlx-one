@@ -11,7 +11,7 @@ import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -31,7 +31,12 @@ from mlx_one.image import ImageEngine, ImageMemoryError
 from mlx_one.server.admission import MemoryAdmission
 from mlx_one.server.config import ServerConfig
 from mlx_one.server.generation_engine import GenerationEngine, GenerationEvent
-from mlx_one.server.images import ImageGenerationRequest, ImageRequestAbandoned, wait_for_image
+from mlx_one.server.images import (
+    ImageGenerationRequest,
+    ImageRequestAbandoned,
+    stream_image,
+    wait_for_image,
+)
 from mlx_one.server.media import ImageResolver, MediaError
 from mlx_one.server.model_manager import ModelManager
 from mlx_one.server.scheduler import GenerationScheduler, QueueFullError, RequestTimeoutError
@@ -466,6 +471,12 @@ def create_app(
         if image_engine is None:
             return _error(404, "unknown image model", "invalid_request_error",
                           code="model_not_found")
+        if payload.stream:
+            return StreamingResponse(
+                _image_sse(request, payload, image_engine, settings.timeout),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
         try:
             result = await wait_for_image(request, payload, image_engine, settings.timeout)
         except ValueError as exc:
@@ -533,6 +544,26 @@ def create_app(
         if result["transcription"]["enabled"]:
             measured = getattr(manager, "transcription_bytes", 0)
             result["transcription"]["model_memory_bytes"] = measured or None
+        # Configured image engines are discoverable here even when they are
+        # intentionally omitted from the qualified /v1/models list.
+        result["images"] = [
+            {
+                "id": name,
+                "family": item.profile.family,
+                "revision": item.profile.artifact_revision(getattr(item, "model", name)),
+                "quantization": item.profile.precision(
+                    item.quantization,
+                    published=getattr(item, "model", name) == item.profile.q4_model,
+                ),
+                "default_steps": item.profile.default_steps,
+                "max_steps": item.profile.max_steps,
+                "max_side": item.profile.max_side,
+                "size_multiple": item.profile.size_multiple,
+                "max_pixels": item.profile.max_pixels,
+                "max_prompt_chars": item.profile.max_prompt_chars,
+            }
+            for name, item in image_models.items()
+        ]
         return result
 
     @app.post("/v1/completions")
@@ -1277,4 +1308,58 @@ async def _streaming_failure(exc: Exception) -> AsyncIterator[str]:
         "error": {"message": "internal server error", "type": "server_error", "code": 500}
     }
     yield f"data: {json.dumps(payload, separators=(',', ':'))}\n\n"
+    yield "data: [DONE]\n\n"
+
+
+def _image_error_event(
+    status: int, message: str, error_type: str, *, code: str | int | None = None
+) -> str:
+    if status >= 500:
+        message = "internal server error"
+    payload = {
+        "error": {
+            "message": message,
+            "type": error_type,
+            "code": code if code is not None else status,
+        }
+    }
+    return f"event: error\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
+
+
+async def _image_sse(
+    request: Request,
+    payload: ImageGenerationRequest,
+    engine: ImageEngine,
+    timeout: float,
+) -> AsyncIterator[str]:
+    """Stream progress, then one result event, then ``[DONE]``."""
+    try:
+        async with aclosing(stream_image(request, payload, engine, timeout)) as events:
+            async for kind, value in events:
+                if kind == "progress":
+                    yield f"event: progress\ndata: {json.dumps(value, separators=(',', ':'))}\n\n"
+                    continue
+                metadata = value.metadata
+                timings = metadata.get("timings_seconds", {})
+                body = {
+                    "created": int(time.time()),
+                    "data": [{"b64_json": base64.b64encode(value.png).decode("ascii")}],
+                    "seed": metadata.get("seed"),
+                    "width": metadata.get("width"),
+                    "height": metadata.get("height"),
+                    "elapsed_ms": round(float(timings.get("total", 0.0)) * 1000, 1),
+                }
+                yield f"event: result\ndata: {json.dumps(body, separators=(',', ':'))}\n\n"
+    except ImageRequestAbandoned as exc:
+        yield _image_error_event(exc.status, exc.message, "invalid_request_error")
+    except DeviceQueueFullError:
+        yield _image_error_event(429, "image generation queue is full", "rate_limit_error")
+    except ImageMemoryError as exc:
+        yield _image_error_event(503, str(exc), "server_error", code="insufficient_memory")
+    except ValueError as exc:
+        yield _image_error_event(400, str(exc), "invalid_request_error")
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        yield _image_error_event(500, "internal server error", "server_error")
     yield "data: [DONE]\n\n"

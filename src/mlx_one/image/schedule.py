@@ -25,3 +25,22 @@ def flow_schedule(family: str, steps: int, image_tokens: int, *, z_shift: float 
         raw = np.linspace(1.0, 0.0, steps, dtype=np.float32)
         return shift * raw / (1.0 + (shift - 1.0) * raw)
     raise ValueError(f"unknown diffusion schedule: {family}")
+
+
+def moss_schedule(steps: int, config: dict) -> np.ndarray:
+    """Snap the shifted inference sigmas to the nearest MOSS training node."""
+    total = config["num_train_timesteps"]
+
+    def grid(count, shift):
+        values = np.linspace(1, shift / (total + shift - 1), count, dtype=np.float32)
+        return shift * values / (1 + (shift - 1) * values)
+
+    requested = grid(steps, config["shift"])
+    training = grid(total, config["training_shift"])[::-1]
+    high = np.searchsorted(training, requested).clip(max=total - 1)
+    low = (high - 1).clip(min=0)
+    nearest = np.where(requested - training[low] <= training[high] - requested, low, high)
+    sigmas = training[nearest]
+    if np.unique(sigmas).size != steps:
+        raise ValueError("MOSS image steps exceed the distinct training schedule nodes")
+    return np.append(sigmas, np.float32(0))

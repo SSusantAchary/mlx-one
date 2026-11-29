@@ -82,7 +82,8 @@ class _UpBlock(nn.Module):
 class _Decoder(nn.Module):
     def __init__(self, config):
         super().__init__()
-        channels = list(reversed(config["block_out_channels"]))
+        channels = config.get("decoder_block_out_channels") or config["block_out_channels"]
+        channels = list(reversed(channels))
         groups = config["norm_num_groups"]
         self.conv_in = nn.Conv2d(config["latent_channels"], channels[0], 3, padding=1)
         self.mid_block = _Mid(channels[0], groups)

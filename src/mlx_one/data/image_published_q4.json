@@ -344,5 +344,207 @@
         "shift": 3.0
       }
     }
+  },
+  "moss-image-sft": {
+    "configs": {
+      "scheduler": {
+        "_class_name": "MOSSImageScheduler",
+        "_diffusers_version": "0.38.0",
+        "base_image_seq_len": 256,
+        "base_shift": 0.5,
+        "invert_sigmas": false,
+        "max_image_seq_len": 4096,
+        "max_shift": 1.15,
+        "num_train_timesteps": 1000,
+        "shift": 5.0,
+        "shift_terminal": null,
+        "stochastic_sampling": false,
+        "time_shift_type": "exponential",
+        "training_shift": 1.0,
+        "use_beta_sigmas": false,
+        "use_dynamic_shifting": false,
+        "use_exponential_sigmas": false,
+        "use_karras_sigmas": false
+      },
+      "text_encoder": {
+        "attention_bias": false,
+        "attention_dropout": 0.0,
+        "attn_output_gate": true,
+        "bos_token_id": null,
+        "dtype": "bfloat16",
+        "eos_token_id": 248044,
+        "full_attention_interval": 4,
+        "head_dim": 256,
+        "hidden_act": "silu",
+        "hidden_size": 4096,
+        "initializer_range": 0.02,
+        "intermediate_size": 12288,
+        "layer_types": [
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention",
+          "linear_attention",
+          "linear_attention",
+          "linear_attention",
+          "full_attention"
+        ],
+        "linear_conv_kernel_dim": 4,
+        "linear_key_head_dim": 128,
+        "linear_num_key_heads": 16,
+        "linear_num_value_heads": 32,
+        "linear_value_head_dim": 128,
+        "mamba_ssm_dtype": "float32",
+        "max_position_embeddings": 262144,
+        "mlp_only_layers": [],
+        "model_type": "qwen3_5_text",
+        "mtp_num_hidden_layers": 1,
+        "mtp_use_dedicated_embeddings": false,
+        "num_attention_heads": 16,
+        "num_hidden_layers": 32,
+        "num_key_value_heads": 4,
+        "pad_token_id": null,
+        "partial_rotary_factor": 0.25,
+        "rms_norm_eps": 1e-06,
+        "rope_parameters": {
+          "mrope_interleaved": true,
+          "mrope_section": [
+            11,
+            11,
+            10
+          ],
+          "partial_rotary_factor": 0.25,
+          "rope_theta": 10000000,
+          "rope_type": "default"
+        },
+        "tie_word_embeddings": false,
+        "use_cache": true,
+        "vocab_size": 248320
+      },
+      "transformer": {
+        "_class_name": "MOSSImageTransformer",
+        "_diffusers_version": "0.38.0",
+        "dim": 3072,
+        "ffn_dim": 8192,
+        "freq_dim": 256,
+        "latent_channels": 128,
+        "num_heads": 24,
+        "num_layers": 42,
+        "rope_base": 10000.0,
+        "text_dim": 4096
+      },
+      "vae": {
+        "_class_name": "AutoencoderKLFlux2",
+        "_diffusers_version": "0.38.0",
+        "act_fn": "silu",
+        "batch_norm_eps": 0.0001,
+        "batch_norm_momentum": 0.1,
+        "block_out_channels": [
+          128,
+          256,
+          512,
+          512
+        ],
+        "decoder_block_out_channels": [
+          96,
+          192,
+          384,
+          384
+        ],
+        "down_block_types": [
+          "DownEncoderBlock2D",
+          "DownEncoderBlock2D",
+          "DownEncoderBlock2D",
+          "DownEncoderBlock2D"
+        ],
+        "force_upcast": true,
+        "in_channels": 3,
+        "latent_channels": 32,
+        "layers_per_block": 2,
+        "mid_block_add_attention": true,
+        "norm_num_groups": 32,
+        "out_channels": 3,
+        "patch_size": [
+          2,
+          2
+        ],
+        "sample_size": 1024,
+        "up_block_types": [
+          "UpDecoderBlock2D",
+          "UpDecoderBlock2D",
+          "UpDecoderBlock2D",
+          "UpDecoderBlock2D"
+        ],
+        "use_post_quant_conv": true,
+        "use_quant_conv": true
+      }
+    },
+    "files": {
+      "tokenizer/chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+      "tokenizer/tokenizer.json": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+      "tokenizer/tokenizer_config.json": "bee8eba30f0eb4af73c0fe2cd06d0f89b657d7819941c438157ec42f7c80ea87"
+    },
+    "weights": {
+      "text_encoder": {
+        "text_encoder/0.safetensors": {
+          "layout": "77aaccc374a016725c566d83288d498f5fde26756799fc5e6c82f4d18d89eb42",
+          "sha256": "2ca8453c8256436aed28196b2c032ec09aad9a4e3b0085652cae41d87b4923ff",
+          "size": 2126919859
+        },
+        "text_encoder/1.safetensors": {
+          "layout": "98a1e9af35ee31aebf32caffb4d3489fa7390302844f8e91b0b82f75be6dba70",
+          "sha256": "02dee4cee5ae0ff2811a638297365ce554c8b33041747b6405f73a3cea370582",
+          "size": 2136146091
+        },
+        "text_encoder/2.safetensors": {
+          "layout": "723d84d5fd6f84943a62fe9b0945e63f1982fed4fa1886ed5b1dacddb3cf0efc",
+          "sha256": "01dd7ecee86bc3b5fdb211610d2810fed20f35a6a3dd457c6dd6112cc231f8ce",
+          "size": 202945363
+        }
+      },
+      "transformer": {
+        "transformer/0.safetensors": {
+          "layout": "e8c2d3b4cee6dad6b978981c884bbd91be332a9c148964f44af2c81328a73147",
+          "sha256": "25acda7df03ca9dbace99a99c97bb712568a96a1e2b3af8fc92b726c8f9a79ba",
+          "size": 2146933289
+        },
+        "transformer/1.safetensors": {
+          "layout": "80b443b2e9396ec8d17e028c87e9265608b026ec45f972faea01db06ef53e11f",
+          "sha256": "5442188eca4b2f26707244a68fa38ad0e318d52a081fda34aaabf97fb701ec1e",
+          "size": 712519668
+        }
+      },
+      "vae": {
+        "vae/0.safetensors": {
+          "layout": "531af89b5a76c3dfdef84d9552d6a5453c347b607cf849f3677c38ca83619cee",
+          "sha256": "26595d90242fa0690ccf3ae35ab38d18335146ce384f3d03b2c65e67fbf1f8cb",
+          "size": 122421194
+        }
+      }
+    }
   }
 }

@@ -6,6 +6,10 @@ from .checkpoint import GROUP_SIZE, ImageCheckpoint, file_digest, header_digest,
 
 
 def _native_name(family: str, component: str, name: str) -> str:
+    if family in {"flux2-klein", "moss-image-sft"} and component == "vae":
+        return name.replace(
+            "decoder.mid_block.attentions.0.to_out.", "decoder.mid_block.attentions.0.to_out.0."
+        )
     if family == "flux2-klein":
         if component == "transformer":
             if name.startswith("time_guidance_embed.linear_"):
@@ -14,10 +18,6 @@ def _native_name(family: str, component: str, name: str) -> str:
                 )
             if name.startswith("transformer_blocks."):
                 return name.replace(".attn.to_out.", ".attn.to_out.0.")
-        if component == "vae":
-            return name.replace(
-                "decoder.mid_block.attentions.0.to_out.", "decoder.mid_block.attentions.0.to_out.0."
-            )
     if family == "z-image-turbo":
         if component == "transformer":
             for source, target in (
@@ -41,8 +41,10 @@ def _native_name(family: str, component: str, name: str) -> str:
     return name
 
 
-def _unused(component: str, name: str, module) -> bool:
+def _unused(family: str, component: str, name: str, module) -> bool:
     if component == "text_encoder":
+        if family == "moss-image-sft":
+            return False
         if name in {"rotary_emb.inv_freq", "norm.weight"}:
             return True
         parts = name.split(".")
@@ -57,6 +59,14 @@ def _unused(component: str, name: str, module) -> bool:
     return False
 
 
+def _squeeze_conv(family: str, component: str, name: str) -> bool:
+    return (
+        family == "moss-image-sft"
+        and component == "text_encoder"
+        and name.endswith(".linear_attn.conv1d.weight")
+    )
+
+
 def prepare_published_weights(checkpoint: ImageCheckpoint, component: str, module):
     """Verify a pinned asset and attach only the affine layers present in its stored layout."""
     import mlx.core as mx
@@ -65,6 +75,7 @@ def prepare_published_weights(checkpoint: ImageCheckpoint, component: str, modul
 
     index = {}
     mappings = {}
+    family = checkpoint.profile.family
     for filename, identity in checkpoint.shards(component).items():
         path = checkpoint.root / filename
         header = tensor_header(path)
@@ -76,12 +87,17 @@ def prepare_published_weights(checkpoint: ImageCheckpoint, component: str, modul
             raise ValueError(f"published Q4 shard differs from the pinned artifact: {filename}")
         mapping = {}
         for name, spec in header.items():
-            native = _native_name(checkpoint.profile.family, component, name)
-            if _unused(component, native, module):
+            native = _native_name(family, component, name)
+            if _unused(family, component, native, module):
                 continue
             if native in index:
                 raise ValueError(f"duplicate published Q4 tensor: {native}")
             mapping[name] = native
+            if _squeeze_conv(family, component, native):
+                dtype, shape = spec
+                if len(shape) != 3 or shape[1] != 1:
+                    raise ValueError(f"invalid published Q4 causal convolution: {name}")
+                spec = [dtype, [shape[0], shape[2]]]
             index[native] = spec
         mappings[path] = mapping
 
@@ -127,6 +143,9 @@ def prepare_published_weights(checkpoint: ImageCheckpoint, component: str, modul
         for path, mapping in mappings.items():
             weights = mx.load(path)
             for source, target in mapping.items():
-                yield target, weights[source]
+                weight = weights[source]
+                if _squeeze_conv(family, component, target):
+                    weight = weight.squeeze(axis=1)
+                yield target, weight
 
     return tensors()
