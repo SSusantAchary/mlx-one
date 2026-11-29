@@ -99,8 +99,8 @@ Hugging Face supplies configuration, tokenizer/processor assets and safe
 ## Architecture
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/mlx-one_arch-visible-borders.png">
-    <img src="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/mlx-one_arch-visible-borders.png" alt="mlx-one API, inference and training runtimes, native execution layer, and Apple MLX architecture" width="1100">
+  <a href="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/docs/assets/mlx-one-architecture-apple-silicon.png">
+    <img src="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/docs/assets/mlx-one-architecture-apple-silicon.png" alt="MLX-One interfaces, eight modalities, and the native runtime on Apple Silicon Macs" width="1100">
   </a>
 </p>
 
