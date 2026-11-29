@@ -723,6 +723,10 @@ def _stream_bundle_impl(
                 speculative_stats["declined_panels"] = (
                     speculative_stats.get("declined_panels", 0) + 1
                 )
+            if inkling_draft and getattr(proposal, "fallback", False):
+                speculative_stats["fallback_rounds"] = (
+                    speculative_stats.get("fallback_rounds", 0) + 1
+                )
             if carried_anchor:
                 speculative_stats["continuous_rounds"] = (
                     speculative_stats.get("continuous_rounds", 0) + 1

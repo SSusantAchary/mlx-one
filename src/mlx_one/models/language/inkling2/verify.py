@@ -1,5 +1,6 @@
 """Model-owned state for checking several DSpark proposals in one forward."""
 
+import os
 from contextvars import ContextVar
 from functools import lru_cache
 
@@ -10,6 +11,14 @@ from mlx_one.metal_source import metal_source
 from ._verify_affine_metal import HEADER
 
 active = ContextVar("inkling_verify_panel", default=None)
+
+
+def affine_mode():
+    """Select automatic qualification, a required panel, or the rowwise reference."""
+    mode = os.environ.get("MLX_ONE_INKLING_VERIFY_AFFINE", "auto")
+    if mode not in ("auto", "panel", "rowwise"):
+        raise ValueError(f"unknown Inkling verify affine mode: {mode}")
+    return mode
 
 
 @lru_cache(maxsize=1)
@@ -23,15 +32,18 @@ def _affine_kernel():
     )
 
 
-def affine_panel(x, weight):
+def affine_panel(x, weight, *, mode=None):
     """Use the stock one-row dispatch's order for every row of a packed product."""
+    mode = affine_mode() if mode is None else mode
+    if mode == "rowwise":
+        return rowwise(weight.product, x)
+    if mode not in ("auto", "panel"):
+        raise ValueError(f"unknown Inkling verify affine mode: {mode}")
     n, words = weight.codes.shape
     bits = weight.bits
     k = words * 32 // bits
     rows = x.shape[1]
-    if bits not in (4, 8):
-        return rowwise(weight.product, x)
-    if x.dtype == weight.scales.dtype == weight.biases.dtype == mx.bfloat16:
+    if bits in (4, 8) and x.dtype == weight.scales.dtype == weight.biases.dtype == mx.bfloat16:
         pack = 32 // bits
         vpt = pack * (2 if n % 8 == 0 and k % (pack * 64) == 0 else 1)
         if n % 4 == 0 and k % (32 * vpt) == 0:
@@ -44,8 +56,13 @@ def affine_panel(x, weight):
                     output_shapes=[(1, rows, n)], output_dtypes=[x.dtype],
                 )[0]
 
-            return qualified(("affine", rows, n, k, bits, weight.group_size), launch,
-                             lambda: rowwise(weight.product, x))
+            signature = ("affine", rows, n, k, bits, weight.group_size)
+            result = qualified(signature, launch, lambda: rowwise(weight.product, x))
+            if mode == "panel" and not active.get()[signature]:
+                raise ValueError(f"Inkling affine panel failed bitwise qualification: {signature}")
+            return result
+    if mode == "panel":
+        raise ValueError(f"Inkling affine panel does not support {rows}x{k} by {n} at {bits} bits")
     return rowwise(weight.product, x)
 
 

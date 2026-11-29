@@ -8,7 +8,7 @@ from mlx_one.engine.speculation import SpeculativeProposal
 from mlx_one.ops.logits import LogitsMode
 
 from .long_attention import _supported_gpu
-from .verify import same_bits
+from .verify import affine_mode, same_bits
 
 
 def observe_draft(model, captures, cache):
@@ -17,7 +17,9 @@ def observe_draft(model, captures, cache):
 
 
 def panel_signature(rows, offset):
-    return rows, offset.bit_length(), offset < 4095 <= offset + rows - 1
+    shape = rows, offset.bit_length(), offset < 4095 <= offset + rows - 1
+    mode = affine_mode()
+    return shape if mode == "auto" else (*shape, mode)
 
 
 class AdaptiveVerification:
@@ -75,6 +77,7 @@ class InklingProposal(SpeculativeProposal):
         self._pending_panel = None
         replay = None
         if (getattr(self, "allow_metal_replay", False) and count == 3
+                and affine_mode() == "auto"
                 and getattr(model, "replay_extension", None) is not None
                 and model.verify_panel_proofs.get(panel_signature(4, self.cache[0].offset))):
             from .replay import RoundReplay
@@ -148,6 +151,7 @@ class InklingProposal(SpeculativeProposal):
             if (getattr(model, "verify_panels", False) and mx.default_device() == mx.gpu
                     and _supported_gpu() and self._verify_panel(first, guesses, draft_started)):
                 return self
+            self.fallback = True
             # The anchor must be verified regardless of the draft. Evaluate its
             # prediction together with the draft before reading either on the host.
             prediction = self._verify_one(first, pending=(guesses,), started=draft_started)
@@ -277,7 +281,9 @@ class InklingProposal(SpeculativeProposal):
         model = self.bundle.model
         proven = first_mismatch is None
         model.verify_panel_proofs[signature] = proven
+        self.panel_used = proven
         self.panel_declined = not proven
+        self.fallback = not proven
         if self.observer is not None:
             self.observer({"kind": "verification", "rows": len(ids), "offset": offset,
                            "passed": proven, "first_mismatch": first_mismatch,
