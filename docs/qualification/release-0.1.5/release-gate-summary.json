@@ -1,0 +1,15 @@
+{
+  "source_commit": "d0c2c44",
+  "package_source_sha256": {
+    "pyproject.toml": "6c8170322501a746802cd006061ca3812449fb265245982c31c2be434ec30ab7",
+    "src/mlx_one/__init__.py": "1ff284e284fc4fc4ef9b85f93f6f5e0f097cd4c774ffc3a914490fcb3e2a4644",
+    "src/mlx_one/core/release_support.py": "1944276f331a31290ccbeb1fcbae77e434b230afcbb2e9ae14ee207ae08992b2",
+    "src/mlx_one/data/compatibility/releases/0.1.5.json": "dd8ed4349e15ffeb87b8e903d281cba0633e126c8231668cbeee571e1a44c3b3"
+  },
+  "decision": "CANDIDATE",
+  "release_owner_approval": "PENDING",
+  "mandatory_gates": [],
+  "alpha_supported_count": 0,
+  "approved_minimum_count": 0,
+  "source_frozen_commit": false
+}

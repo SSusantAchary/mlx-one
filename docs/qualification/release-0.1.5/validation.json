@@ -1,0 +1,121 @@
+{
+  "schema_version": "mlx-one-maintenance-release-validation-v1",
+  "version": "0.1.5",
+  "date": "2026-11-29",
+  "status": "CANDIDATE_PASS_WITH_PENDING_HARDWARE",
+  "publication_status": "PREPARED",
+  "source_state": "Release candidate built from main at d0c2c44 plus the release-preparation commits.",
+  "source_base_commit": "d0c2c44",
+  "python": "3.12.11",
+  "mlx": "0.32.2",
+  "platform": "Apple Silicon macOS",
+  "checks": {
+    "release_validator": {
+      "status": "PASS",
+      "version": "0.1.5",
+      "checkpoint_count": 13,
+      "release_status": "UNAPPROVED"
+    },
+    "public_file_audit": {
+      "status": "PASS",
+      "tracked_files": 3526,
+      "historical_path_files": 439,
+      "new_path_files": 0,
+      "secret_findings": 0,
+      "large_files": 1,
+      "media": {
+        "png": 41,
+        "wav": 28,
+        "jpg": 2,
+        "pdf": 1
+      }
+    },
+    "documentation": {
+      "status": "PASS",
+      "files": 1,
+      "local_links": 113,
+      "external_urls": 10,
+      "python_examples": 3,
+      "errors": 0
+    },
+    "lint": {
+      "status": "PASS",
+      "findings": 65,
+      "new_findings": 0
+    },
+    "wheel_build": {
+      "status": "PASS",
+      "wheel": "mlx_one-0.1.5-py3-none-any.whl",
+      "sdist": "mlx_one-0.1.5.tar.gz"
+    },
+    "twine_strict": "PASS",
+    "package_audit": {
+      "status": "PASS",
+      "exact_source_match": true,
+      "exact_package_data_match": true,
+      "private_paths_or_token_patterns": []
+    },
+    "isolated_wheel": {
+      "status": "PASS",
+      "version": "0.1.5",
+      "installed_inside_venv": true,
+      "pip_check": "PASS",
+      "scope": "Fresh virtual environment outside the checkout; wheel installed with the server extra."
+    },
+    "text_generation": {
+      "status": "PASS",
+      "model": "Qwen/Qwen2.5-0.5B",
+      "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "max_tokens": 16,
+      "temperature": 0
+    },
+    "http_runtime": {
+      "status": "PASS",
+      "backend": "mlx",
+      "model": "Qwen/Qwen2.5-0.5B"
+    },
+    "http_chat_json": {
+      "status": "PASS",
+      "cold_cached_tokens": 0,
+      "warm_cached_tokens": 219,
+      "warm_prompt_cache_hit": true
+    },
+    "http_sse": {
+      "status": "PASS",
+      "final_usage_cached_tokens": 219,
+      "finish_reason": "length"
+    },
+    "web_ui": {
+      "status": "PASS",
+      "html_status": 200,
+      "entry_assets_status": 200
+    },
+    "flux2_generation": {
+      "status": "PENDING",
+      "reason": "FLUX.2 Klein Q4 checkpoint is not cached locally; run the documented command after download."
+    },
+    "native_hardware_suite": {
+      "status": "PENDING",
+      "reason": "Maintainer-triggered release workflow job; not run in this preparation."
+    }
+  },
+  "artifacts": [
+    {
+      "filename": "mlx_one-0.1.5-py3-none-any.whl",
+      "sha256": "15adb5e818d34cb3fec2f6eb5a73765ad68adf99d2a4f381ce04c6efd3fe945c",
+      "bytes": 2076636,
+      "status": "PASS"
+    },
+    {
+      "filename": "mlx_one-0.1.5.tar.gz",
+      "sha256": "24588027ce3b633f24344046f31c1105149586c0a92b80a77cd0fc360c010a29",
+      "bytes": 1807671,
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "The native-hardware release workflow job and the FLUX.2 generation remain maintainer-triggered.",
+    "Paged KV performance, Q4/Q8 Gate D, Qwen3.5 MTP and MOSS-Image-SFT Q4 full-checkpoint validation remain open.",
+    "Historical checkpoint evidence is reused for its recorded scope and is not relabeled as a fresh 0.1.5 campaign."
+  ]
+}

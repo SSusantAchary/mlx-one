@@ -86,7 +86,9 @@ def evidence(root, cohort, *, publication=False):
     subprocess.run(
         ["git", "merge-base", "--is-ancestor", gates["source_commit"], "HEAD"], cwd=root, check=True
     )
-    package_sources = gates.get("package_source_sha256", gates["production_source_sha256"])
+    package_sources = gates.get("package_source_sha256")
+    if package_sources is None:
+        package_sources = gates["production_source_sha256"]
     for relative, expected in package_sources.items():
         path = (root / relative).resolve()
         if not (path.is_relative_to(root.resolve()) and sha(path) == expected):
