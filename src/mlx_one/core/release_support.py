@@ -6,6 +6,23 @@ import json
 from importlib.resources import files
 
 
+def _release_scope():
+    """Load the scope for the running package version.
+
+    Versioned scopes keep a new release from relabeling historical checkpoint
+    evidence. Older releases fall back to the original alpha scope.
+    """
+    from mlx_one import __version__
+
+    versioned = files("mlx_one").joinpath(
+        f"data/compatibility/releases/{__version__}.json")
+    if versioned.is_file():
+        return json.loads(versioned.read_text())
+    return json.loads(
+        files("mlx_one").joinpath("data/compatibility/alpha_release.json").read_text()
+    )
+
+
 def checkpoint_release_status(model_id, revision, *, architecture=None):
     batch = json.loads(files("mlx_one").joinpath("data/batch_1_sub_6b.json").read_text())
     exact = next(
@@ -37,9 +54,7 @@ def checkpoint_release_status(model_id, revision, *, architecture=None):
                 "development support does not approve package publication."
             ),
         }
-    manifest = json.loads(
-        files("mlx_one").joinpath("data/compatibility/alpha_release.json").read_text()
-    )
+    manifest = _release_scope()
     candidate = next(
         (
             row

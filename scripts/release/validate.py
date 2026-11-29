@@ -34,12 +34,25 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def scope_path(root, version):
+    """Return the release scope for this version without relabeling history.
+
+    Versioned scopes live under ``data/compatibility/releases``. Historical
+    releases that predate that layout keep their original ``alpha_release.json``
+    scope, so their evidence stays tied to the version that produced it.
+    """
+    versioned = root / "src/mlx_one/data/compatibility/releases" / f"{version}.json"
+    if versioned.is_file():
+        return versioned
+    return root / "src/mlx_one/data/compatibility/alpha_release.json"
+
+
 def static(root):
     metadata = tomllib.loads((root / "pyproject.toml").read_text())["project"]
     version = metadata["version"]
     if f'__version__ = "{version}"' not in (root / "src/mlx_one/__init__.py").read_text():
         raise ValueError("release validation failed")
-    scope = json.loads((root / "src/mlx_one/data/compatibility/alpha_release.json").read_text())
+    scope = json.loads(scope_path(root, version).read_text())
     if not scope["proposed_version"] == version:
         raise ValueError("release validation failed")
     if not len(scope["checkpoints"]) == 13:
@@ -85,7 +98,8 @@ def evidence(root, cohort, *, publication=False):
             raise ValueError("release approval missing")
         if {r["id"] for r in gates["mandatory_gates"]} != REQUIRED_GATES:
             raise ValueError("mandatory gate coverage is incomplete")
-        scope = json.loads((root / "src/mlx_one/data/compatibility/alpha_release.json").read_text())
+        scope = json.loads(scope_path(root, tomllib.loads(
+            (root / "pyproject.toml").read_text())["project"]["version"]).read_text())
         supported = [r for r in scope["checkpoints"] if r["alpha_supported"]]
         if len(supported) != gates["alpha_supported_count"]:
             raise ValueError("package support matrix disagrees with release gates")

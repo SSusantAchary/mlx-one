@@ -105,7 +105,7 @@ from mlx_one.text import (
 )
 from mlx_one.training import SFTTrainer
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 
 __all__ = [
     "MLXBoostConfig",

@@ -1,0 +1,33 @@
+{
+  "schema_version": "mlx-one-release-decision-v1",
+  "version": "0.1.5",
+  "release_approval": "PENDING",
+  "preparation_date": "2026-11-29",
+  "approval_source": "Release candidate prepared from main; publication requires the maintainer-triggered release workflow with publish=true and environment approval.",
+  "publication_status": "PREPARED",
+  "published": false,
+  "target_install_version": "0.1.5",
+  "source_base_commit": "d0c2c44",
+  "scope": "Serving and Web UI maintenance release: native Web UI, cached-token reporting, Qwen2.5 continuous batching, and verified SSD prefix restart. No new checkpoint admissions; historical checkpoint evidence retains its original version.",
+  "release_scope": "src/mlx_one/data/compatibility/releases/0.1.5.json",
+  "highlights": [
+    "Native Web UI with chat and on-device Create Image.",
+    "OpenAI-compatible usage.prompt_tokens_details.cached_tokens in JSON and final SSE usage.",
+    "Qwen2.5 continuous batching matrix with p1 control and p2/p4 candidates.",
+    "Verified SSD prefix restart with explicit match and avoided-prefill counters."
+  ],
+  "known_limitations": [
+    "Paged KV performance remains under diagnosis; the serving gate stays open.",
+    "Q4/Q8 Gate D full-checkpoint quality evidence is not complete.",
+    "Qwen3.5 MTP remains blocked at target reference parity (G2).",
+    "MOSS-Image-SFT Q4 full-checkpoint quality and performance are pending.",
+    "Historical checkpoint evidence is reused for its recorded scope and is not relabeled as a fresh 0.1.5 campaign."
+  ],
+  "validation_record": "docs/releases/0.1.5-validation.json",
+  "github_release": {
+    "tag_name": "v0.1.5",
+    "publication_status": "PENDING",
+    "notes": "docs/releases/0.1.5-github.md"
+  },
+  "artifacts": []
+}
