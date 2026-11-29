@@ -20,6 +20,9 @@ apply separately.
 - `conditioning.py` uses MLX-One's existing Qwen3 primitives, whose MIT
   attribution is kept alongside those sources.
   [Qwen3 notice](../language/qwen3/UPSTREAM_LICENSE)
+- `moss.py` and the MOSS scheduler follow the Apache-2.0 OpenMOSS model
+  and sampling equations. The packed checkpoint layout follows MFLUX.
+  [Pinned OpenMOSS source](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/pipeline_moss_image.py)
 
 The Apache-2.0 FLUX.2 Klein 4B and Z-Image Turbo checkpoint identities are pinned
 in the image registry. This distribution contains no checkpoint weights.
@@ -29,3 +32,4 @@ The package records their artifact identities and embeds the original model
 configuration. MFLUX is a validation reference and checkpoint publisher.
 [FLUX.2 Klein 4B Q4](https://huggingface.co/mflux-community/flux2-klein-4b-mflux-q4)
 [Z-Image Turbo Q4](https://huggingface.co/mflux-community/z-image-turbo-mflux-q4)
+[MOSS-Image-SFT Q4](https://huggingface.co/mflux-community/moss-image-sft-mflux-q4/tree/bc3b8a2c0bfa5919d9ba18101633dca007a9a6b6)

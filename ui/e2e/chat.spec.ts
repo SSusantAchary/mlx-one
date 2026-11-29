@@ -205,3 +205,61 @@ test('uses GPT-OSS coding defaults while preserving a manually selected budget',
   await page.getByRole('button', {name:'Connect',exact:true}).click();
   await expect(page.getByLabel('Max tokens', {exact:true})).toHaveValue('512');
 });
+
+test('streams image progress before displaying a downloadable image', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create Image', exact: true }).click();
+  await page.getByLabel('Image prompt').fill('An orange bicycle');
+  await page.getByRole('button', { name: 'Generate image', exact: true }).click();
+
+  await expect(page.getByText('Step 1 of 2')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download PNG' })).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'An orange bicycle' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download PNG' })).toHaveAttribute('download', 'mlx-one-1234.png');
+  await expect(page.getByText(/seed 1234/)).toContainText('1.3 s');
+});
+
+test('keeps cancelled image turns visible and out of text chat history', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create Image', exact: true }).click();
+  await page.getByLabel('Image prompt').fill('A slow image');
+  await page.getByRole('button', { name: 'Generate image', exact: true }).click();
+  await expect(page.getByText('Step 1 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Stop generation', exact: true }).click();
+  await expect(page.getByText('Image generation stopped.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  const textRequest = page.waitForRequest('**/v1/chat/completions');
+  await page.getByLabel('Message', { exact: true }).fill('Now a text question');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  expect((await textRequest).postDataJSON().messages).toEqual([
+    { role: 'user', content: 'Now a text question' }
+  ]);
+  await expect(page.getByRole('article', { name: 'user message' })
+    .getByText('A slow image', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hello from native MLX')).toBeVisible();
+});
+
+test('regenerates with the original settings and keeps the existing image on failure', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create Image', exact: true }).click();
+  await page.getByLabel('Image prompt').fill('An ink illustration');
+  const firstRequest = page.waitForRequest('**/v1/images/generations');
+  await page.getByRole('button', { name: 'Generate image', exact: true }).click();
+  const request = (await firstRequest).postDataJSON();
+  const original = page.getByRole('img', { name: 'An ink illustration' });
+  await expect(original).toBeVisible();
+  const originalSource = await original.getAttribute('src');
+
+  await page.getByLabel('Image model', { exact: true }).selectOption('test/image-b');
+  await page.route('**/v1/images/generations', route => route.fulfill({
+    contentType: 'text/event-stream',
+    body: 'event: error\ndata: {"error":{"message":"queue full"}}\n\ndata: [DONE]\n\n'
+  }));
+  const retryRequest = page.waitForRequest('**/v1/images/generations');
+  await page.getByRole('button', { name: 'Regenerate image' }).click();
+  expect((await retryRequest).postDataJSON()).toEqual({ ...request, seed: 1234 });
+  await expect(page.getByText('Image generation failed: queue full')).toBeVisible();
+  await expect(original).toHaveAttribute('src', originalSource!);
+  await expect(page.getByRole('link', { name: 'Download PNG' })).toBeVisible();
+});

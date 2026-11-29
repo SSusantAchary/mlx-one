@@ -4,6 +4,7 @@
   import DOMPurify from 'dompurify';
   import { marked } from 'marked';
   import ModelBadge from './ModelBadge.svelte';
+  import ImageGenerationResult from './ImageGenerationResult.svelte';
   import type { Message } from '$lib/types/api';
   let { message, inputMetrics, busy = false, onedit, onbranch, ondelete, onregenerate, onretry } = $props<{
     message: Message; inputMetrics?: Message['metrics']; busy?: boolean;
@@ -21,6 +22,10 @@
   function edit() { edited = message.content; editing = true; }
 </script>
 <article class:assistant={message.role === 'assistant'} aria-label={`${message.role} message`}>
+  {#if message.role === 'assistant' && message.imageRequest}
+    <ImageGenerationResult request={message.imageRequest} progress={message.imageProgress}
+      image={message.image} error={message.imageError} />
+  {:else}
   <div class="bubble">
     {#if editing}
       <textarea class="edit" bind:value={edited} aria-label="Edit message" rows="5"></textarea>
@@ -30,6 +35,7 @@
       {#if message.role === 'assistant'}<div class="markdown">{@html html}</div>{:else}<p>{message.content}</p>{/if}
     {/if}
   </div>
+  {/if}
   {#if message.role === 'assistant' && message.streaming}
     <div class="generation-progress" role="status"><span class="pulse"></span>
       {message.progress?.phase === 'prefill' ? 'Processing prompt…' : message.progress?.phase === 'reasoning' ? 'Thinking…' : 'Generating…'}
@@ -55,8 +61,8 @@
   {/if}
   <div class="message-actions">
     {#if message.content}<button onclick={copy} aria-label="Copy message" title="Copy">{#if copied}<Check size={17}/>{:else}<Copy size={17}/>{/if}</button>{/if}
-    {#if onedit}<button onclick={edit} disabled={busy} aria-label="Edit message" title="Edit"><Pencil size={17}/></button>{/if}
-    {#if onregenerate && message.role === 'assistant'}<button onclick={() => onregenerate?.(message.id)} disabled={busy} aria-label="Regenerate response" title="Regenerate"><RotateCcw size={17}/></button>{/if}
+    {#if onedit && !(message.role === 'assistant' && message.imageRequest)}<button onclick={edit} disabled={busy} aria-label="Edit message" title="Edit"><Pencil size={17}/></button>{/if}
+    {#if onregenerate && message.role === 'assistant'}<button onclick={() => onregenerate?.(message.id)} disabled={busy} aria-label={message.imageRequest ? 'Regenerate image' : 'Regenerate response'} title="Regenerate"><RotateCcw size={17}/></button>{/if}
     {#if onbranch}<button onclick={() => onbranch?.(message.id)} disabled={busy} aria-label="Branch conversation" title="Branch into a new conversation"><GitBranch size={17}/></button>{/if}
     {#if ondelete}<button onclick={() => ondelete?.(message.id)} disabled={busy} aria-label="Delete from here" title="Delete this message and following messages"><Trash2 size={17}/></button>{/if}
   </div>

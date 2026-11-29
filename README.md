@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/mlx-one.png" alt="mlx-one black and orange logo" width="1000">
+  <img src="docs/assets/mlx-one-readme-banner.png" alt="mlx-one black and orange logo" width="876">
 </p>
 
 <h1 align="center">mlx-one</h1>
@@ -18,12 +18,27 @@
   <a href="https://pypi.org/project/mlx-one/0.1.4/"><img src="https://img.shields.io/badge/PyPI-0.1.4-15845d" alt="0.1.4 published on PyPI"></a>
 </p>
 
-[**Quick Start**](#quick-start) | [**Performance**](#model-performance) · [VLM](#vision-language-model-performance) · [Audio](#audio-model-performance) · [OCR](#ocr-model-performance) | [**Models**](#supported-modalities-and-models) | [**Architecture**](#architecture) | [**APIs**](#python-cli-and-http-apis) | [**Documentation**](#documentation)
+[**Quick Start**](#quick-start) | [**Web UI**](#web-ui) | [**Performance**](#model-performance) · [VLM](#vision-language-model-performance) · [Audio](#audio-model-performance) · [OCR](#ocr-model-performance) | [**Models**](#supported-modalities-and-models) | [**Architecture**](#architecture) | [**APIs**](#python-cli-and-http-apis) | [**Documentation**](#documentation)
 
 MLX-One is a native inference library built on Apple's MLX framework for Apple
 Silicon. It brings text generation, vision-language inference, audio, OCR,
 embeddings and segmentation into one extensible stack, with shared model
 loading, execution and developer tooling.
+
+## Web UI
+
+<p align="center">
+  <a href="docs/assets/mlx-one-image-generation.png">
+    <img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="1100">
+  </a>
+</p>
+
+The built-in Web UI includes chat and on-device image generation. This image
+was generated with FLUX.2 Klein 4B Q4 on an Apple M4.
+
+The native image engine also accepts the published MOSS-Image-SFT Q4 bundle
+under `mflux-community/moss-image-sft-mflux-q4`. The MOSS path has passed
+synthetic Metal tests. Full-checkpoint image quality and performance are pending.
 
 ## Why MLX-One?
 
@@ -544,15 +559,6 @@ curl http://127.0.0.1:8888/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{"model":"lfm2-local","messages":[{"role":"user","content":"Explain MLX briefly."}],"max_tokens":64}'
 ```
-
-<p align="center">
-  <a href="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/mlx_One_chat_ui.png">
-    <img src="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/mlx_One_chat_ui.png" alt="Earlier MLX-One native chat UI in dark mode, connected to a local LFM2 model" width="900">
-  </a>
-</p>
-
-Earlier native chat UI connected to a local model. The 0.1.4 workspace adds
-session tabs, history and message actions.
 
 Task-specific HTTP routes use the same server authentication and model lifecycle:
 

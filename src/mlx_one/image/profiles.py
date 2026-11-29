@@ -89,6 +89,17 @@ IMAGE_PROFILES = (
         q4_model="mflux-community/z-image-turbo-mflux-q4",
         q4_revision="f427e257d8e6ffa03edd4d9ac554a05809da456c",
     ),
+    ImageProfile(
+        "OpenMOSS-Team/MOSS-Image-SFT",
+        "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+        "moss-image-sft",
+        50,
+        max_prompt_tokens=4096,
+        max_steps=50,
+        precision_profiles=(4,),
+        q4_model="mflux-community/moss-image-sft-mflux-q4",
+        q4_revision="bc3b8a2c0bfa5919d9ba18101633dca007a9a6b6",
+    ),
 )
 
 

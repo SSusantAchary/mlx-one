@@ -1,7 +1,52 @@
 export interface StreamProgress { generated_tokens: number; phase: string; reasoning_tokens?: number; }
 export type Role = 'system' | 'user' | 'assistant';
-export interface Message { id: string; role: Role; content: string; reasoning_content?: string; metrics?: Partial<RuntimeInfo>; model?: string; model_info?: ModelInfo["mlx"]; finish_reason?: string | null; progress?: StreamProgress; streaming?: boolean; }
+export type ComposerMode = 'chat' | 'image';
+export type ImageStage = 'queued' | 'loading' | 'encoding' | 'denoising' | 'decoding';
+export interface ImageProgress { stage: ImageStage; step?: number; total?: number; }
+export interface ImageRequest {
+  model: string;
+  prompt: string;
+  width: number;
+  height: number;
+  steps: number;
+  seed?: number;
+}
+export interface ImageAttachment {
+  b64_json: string;
+  seed: number;
+  width: number;
+  height: number;
+  elapsed_ms: number;
+}
+export interface Message {
+  id: string;
+  role: Role;
+  content: string;
+  reasoning_content?: string;
+  metrics?: Partial<RuntimeInfo>;
+  model?: string;
+  model_info?: ModelInfo["mlx"];
+  finish_reason?: string | null;
+  progress?: StreamProgress;
+  streaming?: boolean;
+  imageRequest?: ImageRequest;
+  imageProgress?: ImageProgress;
+  image?: ImageAttachment;
+  imageError?: string;
+}
 export interface ModelInfo { id: string; object: 'model'; owned_by: string; mlx: { architecture: string; parameters: number | null; quantization: Record<string, unknown> | null; context_length: number; revision: string | null; tasks?: string[]; modalities?: string[]; }; }
+export interface ImageModelInfo {
+  id: string;
+  family: string;
+  revision: string;
+  quantization: Record<string, unknown> | null;
+  default_steps: number;
+  max_steps: number;
+  max_side: number;
+  size_multiple: number;
+  max_pixels: number;
+  max_prompt_chars: number;
+}
 export interface RuntimeInfo {
   backend: string;
   device: string;
@@ -30,6 +75,7 @@ export interface RuntimeInfo {
   draft_acceptance_ratio?: number;
   scheduler?: { active_slots: number; parallel_slots: number; queue_depth: number; queue_capacity: number };
   server?: { cache_type_k?: string; cache_type_v?: string; max_batch_tokens?: number; prefill_chunk_size?: number };
+  images?: ImageModelInfo[];
   transcription?: {
     enabled: boolean;
     accepted_formats: string[];

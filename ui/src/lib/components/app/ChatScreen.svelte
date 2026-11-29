@@ -9,6 +9,7 @@
   import ModelBadge from './ModelBadge.svelte';
   import { transcribeAudio } from '$lib/services/audio';
   import { streamChat } from '$lib/services/chat';
+  import { streamImage } from '$lib/services/images';
   import { streamBuffer } from '$lib/services/streamBuffer';
   import { modelDefaults } from '$lib/services/modelSettings';
   import { fetchModels } from '$lib/services/models';
@@ -17,11 +18,11 @@
   import { models, selectedModel } from '$lib/stores/models';
   import { runtime } from '$lib/stores/runtime';
   import { settings } from '$lib/stores/settings';
-  import type { Message } from '$lib/types/api';
+  import type { ComposerMode, ImageRequest, Message } from '$lib/types/api';
 
   const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
-  interface Conversation { id: string; title: string; messages: Message[]; system: string; draft: string; }
-  let conversations = $state<Conversation[]>([{ id: 'initial', title: 'New chat', messages: [], system: '', draft: '' }]);
+  interface Conversation { id: string; title: string; messages: Message[]; system: string; draft: string; mode: ComposerMode; }
+  let conversations = $state<Conversation[]>([{ id: 'initial', title: 'New chat', messages: [], system: '', draft: '', mode: 'chat' }]);
   let activeId = $state('initial'), query = $state(''), searching = $state(false);
   const filtered = $derived(conversations.filter(c => `${c.title} ${c.messages.map(m => m.content).join(' ')}`.toLowerCase().includes(query.toLowerCase())));
   let dark = $state(true);
@@ -42,6 +43,8 @@
   let activePanel = $state<'settings' | 'system' | 'models' | 'mcp'>('settings');
   let draft = $state('');
   let systemMessage = $state('');
+  let mode = $state<ComposerMode>('chat');
+  let imageModel = $state('');
   let transcribing = $state(false);
   let composer: { focus: () => void } | undefined;
   let systemInput = $state<HTMLTextAreaElement>();
@@ -53,6 +56,7 @@
   const context = $derived($models.find((item) => item.id === $selectedModel)?.mlx.context_length ?? 0);
   const modelInfo = $derived($models.find(item => item.id === $selectedModel)?.mlx);
   const transcriptionEnabled = $derived(Boolean($runtime?.transcription?.enabled));
+  const imageModels = $derived($runtime?.images ?? []);
 
   onMount(async () => {
     dark = true;
@@ -66,7 +70,8 @@
     $error = null;
     const version = requestVersion;
     try {
-      $models = await fetchModels($settings.api_key);
+      $models = (await fetchModels($settings.api_key))
+        .filter(item => !item.mlx.tasks?.includes('image-generation'));
       if (!$models.some(m => m.id === $selectedModel)) $selectedModel = $models[0]?.id ?? '';
       if (!configuredModels.has($selectedModel)) {
         $settings = modelDefaults($settings, $models.find(m => m.id === $selectedModel)?.mlx, budgetCustomized);
@@ -74,12 +79,13 @@
       }
       const snapshot = await fetchRuntime($settings.api_key);
       $runtime = version === requestVersion ? snapshot : { ...snapshot, ...($runtime ?? {}) };
+      if (!imageModels.some(item => item.id === imageModel)) imageModel = imageModels[0]?.id ?? '';
     } catch (reason) { setError(reason); }
   }
   function setError(reason: unknown) { $error = reason instanceof Error ? reason.message : String(reason); }
   const id = () => crypto.randomUUID();
   function requestHistory(history: Message[]) {
-    history = history.filter(m => m.role !== 'assistant' || m.content.trim());
+    history = history.filter(m => !m.imageRequest && (m.role !== 'assistant' || m.content.trim()));
     return systemMessage.trim()
       ? [{ id: 'system-message', role: 'system' as const, content: systemMessage.trim() }, ...history]
       : history;
@@ -111,7 +117,50 @@
       $messages = $messages.map(item => item.id === assistantId ? { ...item, streaming: false, finish_reason: reason instanceof DOMException && reason.name === 'AbortError' ? 'cancelled' : 'error' } : item);
     } finally { buffered.flush(); $streaming = false; controller = null; saveCurrent(); }
   }
+
+  async function generateImage(request: ImageRequest, existingId?: string) {
+    if ($streaming) return;
+    if (!imageModels.some(item => item.id === request.model)) {
+      setError('This image model is no longer connected.');
+      return;
+    }
+    $streaming = true;
+    $error = null;
+    requestVersion += 1;
+    const active = new AbortController();
+    controller = active;
+    const assistantId = existingId ?? id();
+    const update = (updates: Partial<Message>) => {
+      $messages = $messages.map(item => item.id === assistantId ? { ...item, ...updates } : item);
+    };
+    const queued = { imageProgress: { stage: 'queued' as const }, imageError: undefined };
+    if (existingId) update(queued);
+    else $messages = [...$messages, { id: assistantId, role: 'assistant', content: '', imageRequest: request, ...queued }];
+    try {
+      const image = await streamImage(request.model, request.prompt, { ...request, apiKey: $settings.api_key },
+        active.signal, imageProgress => update({ imageProgress }));
+      update({ image, imageRequest: { ...request, seed: image.seed }, imageProgress: undefined });
+    } catch (reason) {
+      update({
+        imageProgress: undefined,
+        imageError: active.signal.aborted
+          ? 'Image generation stopped.'
+          : `Image generation failed: ${reason instanceof Error ? reason.message : String(reason)}`
+      });
+    } finally { $streaming = false; controller = null; saveCurrent(); }
+  }
+
   function submit(content: string) {
+    if (mode === 'image') {
+      const model = imageModels.find(item => item.id === imageModel);
+      if (!model || $streaming) return;
+      const limit = Math.min(512, model.max_side, Math.sqrt(model.max_pixels));
+      const side = Math.floor(limit / model.size_multiple) * model.size_multiple;
+      const request = { model: model.id, prompt: content, width: side, height: side, steps: model.default_steps };
+      $messages = [...$messages, { id: id(), role: 'user', content, imageRequest: request }];
+      void generateImage(request);
+      return;
+    }
     const history = [...$messages, { id: id(), role: 'user' as const, content }];
     $messages = history;
     void generate(history);
@@ -137,17 +186,18 @@
   function cancelTranscription() { audioController?.abort(); }
   function saveCurrent() {
     const title = $messages.find(m => m.role === 'user')?.content.slice(0,48) || 'New chat';
-    conversations = conversations.map(c => c.id === activeId ? { ...c, title, messages: [...$messages], system: systemMessage, draft } : c);
+    conversations = conversations.map(c => c.id === activeId ? { ...c, title, messages: [...$messages], system: systemMessage, draft, mode } : c);
   }
   function switchChat(chatId: string) {
     if ($streaming || transcribing) return;
     saveCurrent(); const chat = conversations.find(c => c.id === chatId); if (!chat) return;
-    activeId = chat.id; $messages = [...chat.messages]; systemMessage = chat.system; draft = chat.draft; $error = null;
+    activeId = chat.id; $messages = [...chat.messages]; systemMessage = chat.system; draft = chat.draft; mode = chat.mode; $error = null;
   }
   function newChat(history: Message[] = [], system = '') {
     if ($streaming || transcribing) return;
     sidebarOpen = false; saveCurrent(); activeId = id();
-    conversations = [...conversations, { id: activeId, title: history.find(m => m.role === 'user')?.content.slice(0,48) || 'New chat', messages: [...history], system, draft: '' }];
+    mode = history.at(-1)?.imageRequest ? 'image' : 'chat';
+    conversations = [...conversations, { id: activeId, title: history.find(m => m.role === 'user')?.content.slice(0,48) || 'New chat', messages: [...history], system, draft: '', mode }];
     $messages = [...history]; draft = ''; systemMessage = system; $error = null;
   }
   function closeChat(chatId: string) {
@@ -155,13 +205,17 @@
     saveCurrent(); conversations = conversations.filter(c => c.id !== chatId);
     if (activeId !== chatId) return;
     const next = conversations.at(-1);
-    if (next) { activeId = next.id; $messages = [...next.messages]; systemMessage = next.system; draft = next.draft; }
-    else { activeId = id(); $messages = []; draft = ''; systemMessage = ''; conversations = [{ id: activeId, title: 'New chat', messages: [], system: '', draft: '' }]; }
+    if (next) { activeId = next.id; $messages = [...next.messages]; systemMessage = next.system; draft = next.draft; mode = next.mode; }
+    else { activeId = id(); $messages = []; draft = ''; systemMessage = ''; mode = 'chat'; conversations = [{ id: activeId, title: 'New chat', messages: [], system: '', draft: '', mode }]; }
     $error = null;
   }
   function regenerate(messageId: string) {
     if ($streaming) return;
-    const history = $messages.slice(0,$messages.findIndex(m => m.id === messageId));
+    const index = $messages.findIndex(m => m.id === messageId);
+    if (index < 0) return;
+    const request = $messages[index].imageRequest;
+    if (request) { void generateImage(request, messageId); return; }
+    const history = $messages.slice(0,index);
     if (history.at(-1)?.role === 'user') void generate(history);
   }
   function retryMore(messageId: string) {
@@ -175,9 +229,14 @@
   function editMessage(messageId: string, text: string) {
     if ($streaming) return;
     const index = $messages.findIndex(m => m.id === messageId); if (index < 0) return;
-    const changed: Message = { id: messageId, role: $messages[index].role, content: text };
+    const previous = $messages[index];
+    const changed: Message = { ...previous, content: text };
+    if (previous.imageRequest) changed.imageRequest = { ...previous.imageRequest, prompt: text, seed: undefined };
     const history = [...$messages.slice(0,index), changed]; $messages = history; saveCurrent();
-    if (changed.role === 'user') void generate(history);
+    if (changed.role === 'user') {
+      if (changed.imageRequest) void generateImage(changed.imageRequest);
+      else void generate(history);
+    }
   }
   function branch(messageId: string) {
     const index = $messages.findIndex(m => m.id === messageId);
@@ -241,7 +300,8 @@
     </header>
     {#if $error}<div class="error" role="alert">{$error}<button onclick={() => $error = null} aria-label="Dismiss error"><X size={15}/></button></div>{/if}
     {#key activeId}<ChatMessages messages={$messages} busy={$streaming} onedit={editMessage} onbranch={branch} ondelete={deleteFrom} onregenerate={regenerate} onretry={retryMore}/>{/key}
-    <div class="dock"><ChatForm bind:this={composer} bind:value={draft} busy={$streaming} {transcribing} {transcriptionEnabled} model={$selectedModel} {modelInfo} messages={$messages} {context} onsubmit={submit} onstop={stop} onaudio={handleAudio} oncanceltranscription={cancelTranscription} opensettings={() => openDrawer('settings')} opensystem={() => openDrawer('system')} onerror={setError}/></div>
+    <div class="dock"><ChatForm bind:this={composer} bind:value={draft} busy={$streaming} {transcribing} {transcriptionEnabled} model={$selectedModel} {modelInfo} messages={$messages} {context} {mode} {imageModels} {imageModel}
+      onmode={(value) => mode = value} onimagemodel={(value) => imageModel = value} onsubmit={submit} onstop={stop} onaudio={handleAudio} oncanceltranscription={cancelTranscription} opensettings={() => openDrawer('settings')} opensystem={() => openDrawer('system')} onerror={setError}/></div>
     <RuntimeStatus runtime={$runtime} {context}/>
   </main>
 </div>

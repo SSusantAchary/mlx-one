@@ -119,6 +119,8 @@ def resolve_checkpoint(
     """Resolve a pinned original, local export, or published Q4 checkpoint."""
     if published and (bits != 4 or profile.q4_model is None):
         raise ValueError("the published image checkpoint requires Q4")
+    if not published and None not in profile.precision_profiles:
+        raise ValueError(f"use the pinned Q4 model ID {profile.q4_model}")
     lock = published_q4_lock(profile) if published else artifact_lock(profile)
     model = profile.q4_model if published else profile.model
     if checkpoint is None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import io
@@ -23,17 +24,22 @@ from mlx_one.cli import main
 from mlx_one.engine.execution_context import QueueFullError
 from mlx_one.image import IMAGE_PROFILES, ImageMemoryError
 from mlx_one.image.checkpoint import header_digest, tensor_header
-from mlx_one.image.profiles import artifact_lock, image_profile
+from mlx_one.image.profiles import artifact_lock, image_profile, published_q4_lock
 from mlx_one.image.request import ImageRequest
-from mlx_one.image.schedule import flow_schedule
+from mlx_one.image.schedule import flow_schedule, moss_schedule
 from mlx_one.server import ServerConfig, create_app
+
+ORIGINAL_PROFILES = tuple(
+    profile for profile in IMAGE_PROFILES if None in profile.precision_profiles
+)
 
 
 def test_catalog_and_request_limits():
     for item in IMAGE_PROFILES:
         assert item.task.value == "image-generation"
         assert len(item.revision) == 40
-        assert artifact_lock(item)["weights"].keys() == {"text_encoder", "transformer", "vae"}
+        lock = artifact_lock(item) if item in ORIGINAL_PROFILES else published_q4_lock(item)
+        assert lock["weights"].keys() == {"text_encoder", "transformer", "vae"}
         request = ImageRequest.create(item, "grass", 768, 512, None, 5)
         assert (request.steps, request.seed) == (item.default_steps, 5)
         for args in [
@@ -53,6 +59,18 @@ def test_catalog_and_request_limits():
     assert [item["model"] for item in json.loads(result.output)] == [
         item.model for item in IMAGE_PROFILES
     ]
+
+
+def test_moss_q4_profile_and_training_scheduler():
+    profile = image_profile("mflux-community/moss-image-sft-mflux-q4")
+    config = published_q4_lock(profile)["configs"]["scheduler"]
+    sigmas = moss_schedule(50, config)
+    assert sigmas.dtype == np.float32
+    assert len(sigmas) == 51
+    assert np.all(np.diff(sigmas) < 0)
+    np.testing.assert_array_equal(sigmas[[0, 1, -2, -1]], np.array([1, .996, .024, 0], np.float32))
+    with pytest.raises(ValueError, match="use the pinned Q4 model ID"):
+        ImageEngine(profile.model)
 
 
 def test_schedule_nodes():
@@ -136,7 +154,7 @@ def test_bounded_executor_and_cancellation(monkeypatch):
     started, release = threading.Event(), threading.Event()
     model = IMAGE_PROFILES[0].model
 
-    def fake_generate(self, request, cancel):
+    def fake_generate(self, request, cancel, progress=None):
         started.set()
         assert release.wait(3)
         if cancel.is_set():
@@ -185,6 +203,7 @@ def _tiny_checkpoint(tmp_path, profile, monkeypatch, *, published=False):
     from mlx_one.image import checkpoint as checkpoint_module
     from mlx_one.models.image_generation.conditioning import ImageConditioner
     from mlx_one.models.image_generation.flux2 import Flux2Denoiser
+    from mlx_one.models.image_generation.moss import MossConditioner, MossDenoiser
     from mlx_one.models.image_generation.vae import ImageDecoder
     from mlx_one.models.image_generation.zimage import ZImageDenoiser
 
@@ -200,7 +219,22 @@ def _tiny_checkpoint(tmp_path, profile, monkeypatch, *, published=False):
         head_dim=8,
     )
     flux = profile.family == "flux2-klein"
-    if flux:
+    moss = profile.family == "moss-image-sft"
+    if moss:
+        qwen.update(
+            model_type="qwen3_5_text",
+            num_key_value_heads=1,
+            layer_types=["linear_attention", "full_attention"],
+            linear_key_head_dim=16,
+            linear_value_head_dim=16,
+            linear_num_key_heads=2,
+            linear_num_value_heads=4,
+        )
+        transformer = dict(
+            dim=64, ffn_dim=64, freq_dim=64, latent_channels=16, num_heads=4,
+            num_layers=23, rope_base=10000.0, text_dim=hidden,
+        )
+    elif flux:
         qwen["num_hidden_layers"] = 27
         transformer = dict(
             num_attention_heads=4,
@@ -237,7 +271,7 @@ def _tiny_checkpoint(tmp_path, profile, monkeypatch, *, published=False):
         latent_channels=4,
         layers_per_block=1,
         out_channels=3,
-        use_post_quant_conv=flux,
+        use_post_quant_conv=flux or moss,
         batch_norm_eps=0.0001,
         scaling_factor=0.36,
         shift_factor=0.1159,
@@ -249,17 +283,26 @@ def _tiny_checkpoint(tmp_path, profile, monkeypatch, *, published=False):
         str(tokenizer / "tokenizer.json")
     )
     (tokenizer / "tokenizer_config.json").write_text(
-        json.dumps({"pad_token": "<pad>", "chat_template": "{{ messages[0].content }}"})
+        json.dumps({
+            "pad_token": "<pad>",
+            "chat_template": '{{ messages[0].content or "<pad>" }}',
+        })
     )
     factories = {
         "text_encoder": (qwen, lambda cfg: ImageConditioner(cfg, tokenizer, profile.family, 8)),
         "transformer": (transformer, Flux2Denoiser if flux else ZImageDenoiser),
         "vae": (vae, ImageDecoder),
     }
+    if moss:
+        factories["text_encoder"] = (qwen, lambda config: MossConditioner(config, tokenizer, 8))
+        factories["transformer"] = (transformer, MossDenoiser)
     lock = {"files": {}, "weights": {}}
     if published:
         lock["configs"] = {name: config for name, (config, _) in factories.items()}
-        lock["configs"]["scheduler"] = {"shift": 3}
+        lock["configs"]["scheduler"] = (
+            {"shift": 5, "training_shift": 1, "num_train_timesteps": 1000}
+            if moss else {"shift": 3}
+        )
     for component, (config, factory) in factories.items():
         root = tmp_path / component
         root.mkdir()
@@ -268,7 +311,10 @@ def _tiny_checkpoint(tmp_path, profile, monkeypatch, *, published=False):
         for key, weight in tree_flatten(factory(config).parameters()):
             weight = weight.astype(mx.bfloat16)
             if published:
-                key = _published_fixture_name(key, component, flux)
+                if not moss or component == "vae":
+                    key = _published_fixture_name(key, component, flux or moss)
+                if moss and component == "text_encoder" and key.endswith(".conv1d.weight"):
+                    weight = weight[:, None, :]
                 if key.endswith(".weight") and weight.ndim == 2 and weight.shape[-1] % 64 == 0:
                     packed = mx.quantize(weight, bits=4, group_size=64)
                     for suffix, value in zip(("weight", "scales", "biases"), packed, strict=True):
@@ -334,7 +380,7 @@ def _published_fixture_name(key, component, flux):
     return key
 
 
-@pytest.mark.parametrize("profile", IMAGE_PROFILES, ids=lambda p: p.family)
+@pytest.mark.parametrize("profile", ORIGINAL_PROFILES, ids=lambda p: p.family)
 @pytest.mark.parametrize("bits", [4, 8])
 @pytest.mark.skipif(os.environ.get("MLX_ONE_RUN_MLX_TESTS") != "1", reason="requires Metal")
 def test_tiny_native_generation_conversion_and_reload(tmp_path, monkeypatch, profile, bits):
@@ -369,7 +415,7 @@ def test_tiny_native_generation_conversion_and_reload(tmp_path, monkeypatch, pro
         assert image.size == (64, 64) and image.mode == "RGB"
 
 
-@pytest.mark.parametrize("profile", IMAGE_PROFILES, ids=lambda p: p.family)
+@pytest.mark.parametrize("profile", ORIGINAL_PROFILES, ids=lambda p: p.family)
 @pytest.mark.skipif(
     os.environ.get("MLX_ONE_RUN_IMAGE_SDK_TESTS") != "1",
     reason="requires Metal and the OpenAI Python SDK",
@@ -496,7 +542,10 @@ def test_published_q4_uses_exact_repo_revision(profile, monkeypatch, tmp_path):
 def test_published_q4_native_cli_http_and_integrity(tmp_path, monkeypatch, profile):
     import mlx.nn as nn
 
-    profile = replace(profile, max_prompt_tokens=8)
+    moss = profile.family == "moss-image-sft"
+    profile = replace(
+        profile, max_prompt_tokens=8, default_steps=2 if moss else profile.default_steps
+    )
     _tiny_checkpoint(tmp_path, profile, monkeypatch, published=True)
     out = tmp_path / "out.png"
     command = [
@@ -523,6 +572,8 @@ def test_published_q4_native_cli_http_and_integrity(tmp_path, monkeypatch, profi
     with ImageEngine(profile.q4_model, checkpoint=tmp_path, offline=True) as engine:
         png = engine.generate("test", width=64, height=64, seed=42)
         assert png.metadata["model"] == profile.q4_model
+        if moss:
+            assert png.metadata["denoiser_calls"] == 4
         for name in ("text_encoder", "vae", "denoiser"):
             assert png.metadata["precision"][name]["bits"] == 4
         encoder = engine._components["text_encoder"]
@@ -535,6 +586,12 @@ def test_published_q4_native_cli_http_and_integrity(tmp_path, monkeypatch, profi
             response = client.post("/v1/images/generations", json=body)
             assert response.status_code == 200, response.text
             assert base64.b64decode(response.json()["data"][0]["b64_json"]) == png.png
+            if moss:
+                response = client.post("/v1/images/generations", json={**body, "stream": True})
+                events = _parse_sse(response.text)
+                steps = [json.loads(data) for event, data in events
+                         if event == "progress" and json.loads(data)["stage"] == "denoising"]
+                assert [(item["step"], item["total"]) for item in steps] == [(1, 2), (2, 2)]
 
     shard = tmp_path / "transformer" / "weights.safetensors"
     contents = shard.read_bytes()
@@ -542,3 +599,202 @@ def test_published_q4_native_cli_http_and_integrity(tmp_path, monkeypatch, profi
     with ImageEngine(profile.q4_model, checkpoint=tmp_path, offline=True) as engine:
         with pytest.raises(ValueError, match="published Q4 shard differs"):
             engine.generate("test", width=64, height=64)
+
+
+def _parse_sse(body: str):
+    events = []
+    for block in body.split("\n\n"):
+        if not block.strip():
+            continue
+        name = None
+        data = None
+        for line in block.splitlines():
+            if line.startswith("event: "):
+                name = line[7:]
+            elif line.startswith("data: "):
+                data = line[6:]
+        events.append((name, data))
+    return events
+
+
+class _StreamingStubEngine:
+    profile = replace(IMAGE_PROFILES[0], qualified_precisions=(4,))
+    quantization = 4
+
+    def submit(self, prompt, **kwargs):
+        progress = kwargs.get("progress")
+        future = Future()
+        if progress is not None:
+            progress({"stage": "queued"})
+            progress({"stage": "loading"})
+            progress({"stage": "encoding"})
+            progress({"stage": "denoising", "step": 1, "total": 2})
+            progress({"stage": "denoising", "step": 2, "total": 2})
+            progress({"stage": "decoding"})
+        future.set_result(
+            ImageResult(
+                b"png-bytes",
+                {
+                    "seed": kwargs.get("seed"),
+                    "width": kwargs.get("width"),
+                    "height": kwargs.get("height"),
+                    "timings_seconds": {"total": 1.25},
+                },
+            )
+        )
+        return future
+
+    def close(self):
+        pass
+
+
+class _WaitingStreamEngine:
+    profile = replace(IMAGE_PROFILES[0], qualified_precisions=(4,))
+    quantization = 4
+
+    def submit(self, prompt, **kwargs):
+        self.cancel = kwargs["cancel"]
+        self.future = Future()
+        return self.future
+
+    def close(self):
+        pass
+
+
+def test_image_streaming_http_contract():
+    stub = _StreamingStubEngine()
+    model = stub.profile.model
+    app = create_app(image_engines={model: stub})
+    with TestClient(app) as client:
+        with client.stream(
+            "POST",
+            "/v1/images/generations",
+            json={
+                "model": model,
+                "prompt": "flower",
+                "size": "64x64",
+                "seed": 42,
+                "stream": True,
+            },
+        ) as response:
+            assert response.status_code == 200
+            assert response.headers["content-type"].startswith("text/event-stream")
+            body = "".join(response.iter_text())
+
+    events = _parse_sse(body)
+    progress = [json.loads(data) for name, data in events if name == "progress"]
+    assert [item["stage"] for item in progress] == [
+        "queued",
+        "loading",
+        "encoding",
+        "denoising",
+        "denoising",
+        "decoding",
+    ]
+    assert progress[3] == {"stage": "denoising", "step": 1, "total": 2}
+    assert progress[4] == {"stage": "denoising", "step": 2, "total": 2}
+
+    results = [json.loads(data) for name, data in events if name == "result"]
+    assert len(results) == 1
+    result = results[0]
+    assert base64.b64decode(result["data"][0]["b64_json"]) == b"png-bytes"
+    assert (result["seed"], result["width"], result["height"]) == (42, 64, 64)
+    assert result["elapsed_ms"] == 1250.0
+    assert events[-1] == (None, "[DONE]")
+
+
+def test_image_streaming_timeout_cancels():
+    stub = _WaitingStreamEngine()
+    model = stub.profile.model
+    app = create_app(image_engines={model: stub}, config=ServerConfig(timeout=0.05))
+    with TestClient(app) as client:
+        with client.stream(
+            "POST",
+            "/v1/images/generations",
+            json={"model": model, "prompt": "wait", "size": "64x64", "stream": True},
+        ) as response:
+            body = "".join(response.iter_text())
+
+    events = _parse_sse(body)
+    errors = [json.loads(data) for name, data in events if name == "error"]
+    assert errors and errors[0]["error"]["code"] == 408
+    assert stub.cancel.is_set() and stub.future.cancelled()
+    assert events[-1] == (None, "[DONE]")
+
+
+def test_closing_image_sse_after_progress_cancels_device_work():
+    from mlx_one.server.app import _image_sse
+    from mlx_one.server.images import ImageGenerationRequest
+
+    class ConnectedRequest:
+        async def is_disconnected(self):
+            return False
+
+    class WaitingWithProgress(_WaitingStreamEngine):
+        def submit(self, prompt, **kwargs):
+            future = super().submit(prompt, **kwargs)
+            kwargs["progress"]({"stage": "queued"})
+            return future
+
+    async def check():
+        stub = WaitingWithProgress()
+        payload = ImageGenerationRequest(model=stub.profile.model, prompt="wait", stream=True)
+        events = _image_sse(ConnectedRequest(), payload, stub, timeout=0)
+        assert (await anext(events)).startswith("event: progress\n")
+        await events.aclose()
+        assert stub.cancel.is_set() and stub.future.cancelled()
+
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("profile", ORIGINAL_PROFILES, ids=lambda p: p.family)
+@pytest.mark.skipif(os.environ.get("MLX_ONE_RUN_MLX_TESTS") != "1", reason="requires Metal")
+def test_tiny_native_progress_events(tmp_path, monkeypatch, profile):
+    profile = replace(profile, max_prompt_tokens=8)
+    checkpoint = tmp_path / "source"
+    checkpoint.mkdir()
+    _tiny_checkpoint(checkpoint, profile, monkeypatch)
+    events: list[dict] = []
+    with ImageEngine(profile.model, checkpoint=checkpoint) as engine:
+        future = engine.submit(
+            "test", width=64, height=64, steps=2, seed=42, progress=events.append
+        )
+        result = future.result(timeout=120)
+
+    stages = [event["stage"] for event in events]
+    assert stages[0] == "queued"
+    assert {"loading", "encoding", "decoding"} <= set(stages)
+    denoise = [event for event in events if event["stage"] == "denoising"]
+    assert len(denoise) == result.metadata["denoiser_calls"]
+    assert [event["step"] for event in denoise] == list(range(1, len(denoise) + 1))
+    assert all(event["total"] == len(denoise) for event in denoise)
+
+
+class _ErrorStreamEngine:
+    profile = replace(IMAGE_PROFILES[0], qualified_precisions=(4,))
+    quantization = 4
+
+    def submit(self, prompt, **kwargs):
+        future = Future()
+        future.set_exception(ValueError("bad image request"))
+        return future
+
+    def close(self):
+        pass
+
+
+def test_image_streaming_error_event():
+    stub = _ErrorStreamEngine()
+    model = stub.profile.model
+    app = create_app(image_engines={model: stub})
+    with TestClient(app) as client:
+        with client.stream(
+            "POST",
+            "/v1/images/generations",
+            json={"model": model, "prompt": "bad", "size": "64x64", "stream": True},
+        ) as response:
+            body = "".join(response.iter_text())
+    events = _parse_sse(body)
+    errors = [json.loads(data) for name, data in events if name == "error"]
+    assert errors and errors[0]["error"]["message"] == "bad image request"
+    assert events[-1] == (None, "[DONE]")

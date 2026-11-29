@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import base64
 import threading
 import time
+from concurrent.futures import CancelledError, Future
+from dataclasses import replace
 
 import uvicorn
 
+from mlx_one.image import IMAGE_PROFILES, ImageResult
 from mlx_one.server import ModelMetadata, RuntimeStats, create_app
 from mlx_one.server.generation_engine import GenerationEvent
 
@@ -75,12 +79,49 @@ class FakeTranscription:
         return {"text": "editable local transcript", "language": "en"}
 
 
+class FakeImageEngine:
+    quantization = None
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRuoAAAAASUVORK5CYII="
+    )
+
+    def __init__(self, *, side=512, steps=4):
+        self.profile = replace(IMAGE_PROFILES[0], max_side=side, default_steps=steps)
+
+    def submit(self, prompt, *, width, height, seed=None, steps=None, cancel, progress):
+        future = Future()
+        progress({"stage": "queued"})
+
+        def complete():
+            if not future.set_running_or_notify_cancel():
+                return
+            progress({"stage": "denoising", "step": 1, "total": 2})
+            if cancel.wait(5 if "slow" in prompt else 1.25):
+                future.set_exception(CancelledError())
+                return
+            progress({"stage": "denoising", "step": 2, "total": 2})
+            future.set_result(ImageResult(self.png, {
+                "width": width, "height": height, "seed": seed if seed is not None else 1234,
+                "timings_seconds": {"total": 1.25},
+            }))
+
+        threading.Thread(target=complete, daemon=True).start()
+        return future
+
+    def close(self):
+        pass
+
+
 if __name__ == "__main__":
     uvicorn.run(
         create_app(
             FakeManager(),
             FakeEngine(),
             task_services={"transcription": FakeTranscription()},
+            image_engines={
+                "test/image-a": FakeImageEngine(),
+                "test/image-b": FakeImageEngine(side=256, steps=3),
+            },
         ),
         host="127.0.0.1",
         port=8199,
