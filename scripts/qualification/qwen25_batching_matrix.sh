@@ -8,7 +8,8 @@
 #   4. evaluates Gate C against the reference and parity files.
 #
 # The reference receipt is per parallel value because Gate C requires matching
-# slots.  Override MODEL/REVISION/PARALLELS/OUT from the environment.
+# slots.  Override MODEL/REVISION/PARALLELS/OUT from the environment.  Set
+# CANCELLATION=1 to add a separate cancellation pass with its own receipts.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -31,6 +32,10 @@ INFERENCE_MODE="${INFERENCE_MODE:-experimental_dense_batch}"
 CACHE_TYPE="${CACHE_TYPE:-f16}"
 PROMPT_STYLE="${PROMPT_STYLE:-synthetic}"
 PROMPT_TEXT="${PROMPT_TEXT:-What is 2+2? Answer with one number.}"
+WORKLOADS="${WORKLOADS:-mixed}"
+# Run the cancellation workload as a separate pass so its receipts never mix
+# with the measured mixed workload.
+CANCELLATION="${CANCELLATION:-0}"
 
 mkdir -p "$OUT"
 export PYTHONPATH="$ROOT/src"
@@ -74,60 +79,68 @@ stop_server() {
 
 trap stop_server EXIT
 
-for parallel in $PARALLELS; do
-  clients=$((parallel * CLIENT_MULTIPLIER))
-  reference="$OUT/reference-p${parallel}.json"
-  parity="$OUT/parity-p${parallel}.json"
-  target="$OUT/target-p${parallel}.json"
+run_workload() {
+  local workload="$1" suffix="$2"
+  for parallel in $PARALLELS; do
+    clients=$((parallel * CLIENT_MULTIPLIER))
+    reference="$OUT/reference-p${parallel}${suffix}.json"
+    parity="$OUT/parity-p${parallel}${suffix}.json"
+    target="$OUT/target-p${parallel}${suffix}.json"
 
-  echo "== reference_dense parallel=$parallel clients=$clients =="
-  run_server reference_dense "$parallel" "$OUT/reference-p${parallel}.log"
-  "$PYTHON" "$ROOT/benchmarks/cache_runtime_bench.py" \
-    --base-url "http://127.0.0.1:${PORT}" \
-    --model "$MODEL" \
-    --revision "$REVISION" \
-    --offline \
-    --inference-mode reference_dense \
-    --parallel "$parallel" \
-    --client-concurrency "$clients" \
-    --contexts "$CONTEXTS" \
-    --workloads mixed \
-    --prompt-style "$PROMPT_STYLE" \
-    --prompt-text "$PROMPT_TEXT" \
-    --max-new-tokens "$MAX_NEW_TOKENS" \
-    --runs "$RUNS" \
-    --cache-type "$CACHE_TYPE" \
-    --execution-dtype float16 \
-    --write-reference \
-    --write-parity "$parity" \
-    --output "$reference"
-  stop_server
+    echo "== reference_dense parallel=$parallel clients=$clients workload=$workload =="
+    run_server reference_dense "$parallel" "$OUT/reference-p${parallel}${suffix}.log"
+    "$PYTHON" "$ROOT/benchmarks/cache_runtime_bench.py" \
+      --base-url "http://127.0.0.1:${PORT}" \
+      --model "$MODEL" \
+      --revision "$REVISION" \
+      --offline \
+      --inference-mode reference_dense \
+      --parallel "$parallel" \
+      --client-concurrency "$clients" \
+      --contexts "$CONTEXTS" \
+      --workloads "$workload" \
+      --prompt-style "$PROMPT_STYLE" \
+      --prompt-text "$PROMPT_TEXT" \
+      --max-new-tokens "$MAX_NEW_TOKENS" \
+      --runs "$RUNS" \
+      --cache-type "$CACHE_TYPE" \
+      --execution-dtype float16 \
+      --write-reference \
+      --write-parity "$parity" \
+      --output "$reference"
+    stop_server
 
-  echo "== $INFERENCE_MODE parallel=$parallel clients=$clients =="
-  run_server "$INFERENCE_MODE" "$parallel" "$OUT/target-p${parallel}.log"
-  "$PYTHON" "$ROOT/benchmarks/cache_runtime_bench.py" \
-    --base-url "http://127.0.0.1:${PORT}" \
-    --model "$MODEL" \
-    --revision "$REVISION" \
-    --offline \
-    --inference-mode "$INFERENCE_MODE" \
-    --parallel "$parallel" \
-    --client-concurrency "$clients" \
-    --contexts "$CONTEXTS" \
-    --workloads mixed \
-    --prompt-style "$PROMPT_STYLE" \
-    --prompt-text "$PROMPT_TEXT" \
-    --max-new-tokens "$MAX_NEW_TOKENS" \
-    --runs "$RUNS" \
-    --cache-type "$CACHE_TYPE" \
-    --execution-dtype float16 \
-    --ttft-budget-ms "$TTFT_BUDGET_MS" \
-    --decode-gap-budget-ms "$DECODE_GAP_BUDGET_MS" \
-    --reference "$reference" \
-    --parity-reference "$parity" \
-    --gate \
-    --output "$target"
-  stop_server
-done
+    echo "== $INFERENCE_MODE parallel=$parallel clients=$clients workload=$workload =="
+    run_server "$INFERENCE_MODE" "$parallel" "$OUT/target-p${parallel}${suffix}.log"
+    "$PYTHON" "$ROOT/benchmarks/cache_runtime_bench.py" \
+      --base-url "http://127.0.0.1:${PORT}" \
+      --model "$MODEL" \
+      --revision "$REVISION" \
+      --offline \
+      --inference-mode "$INFERENCE_MODE" \
+      --parallel "$parallel" \
+      --client-concurrency "$clients" \
+      --contexts "$CONTEXTS" \
+      --workloads "$workload" \
+      --prompt-style "$PROMPT_STYLE" \
+      --prompt-text "$PROMPT_TEXT" \
+      --max-new-tokens "$MAX_NEW_TOKENS" \
+      --runs "$RUNS" \
+      --cache-type "$CACHE_TYPE" \
+      --execution-dtype float16 \
+      --ttft-budget-ms "$TTFT_BUDGET_MS" \
+      --decode-gap-budget-ms "$DECODE_GAP_BUDGET_MS" \
+      --reference "$reference" \
+      --parity-reference "$parity" \
+      --gate \
+      --output "$target"
+    stop_server
+  done
+}
+
+run_workload "$WORKLOADS" ""
+if [[ "$CANCELLATION" == "1" ]]; then
+  run_workload cancellation "-cancellation"
+fi
 
 echo "wrote $OUT"
