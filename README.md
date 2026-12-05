@@ -275,6 +275,18 @@ mlx-one generate openai-community/gpt2 "The future of local AI is" \
 
 Add `--stream` for incremental text or `--offline` for cached/local assets.
 
+### Terminal chat
+
+```bash
+mlx-one chat LiquidAI/LFM2-350M
+```
+
+Chat streams responses in your terminal and reports prefill speed, decode speed,
+and time to first token when available. Use `/regen` to retry the last prompt,
+`/clear` to reset the conversation, or `/read path/to/file.txt` to attach text to
+the next prompt. Press Ctrl+C to stop a response or type `/exit` to leave.
+Add `--offline` to use an already cached checkpoint.
+
 ### Run Task-Specific Models
 
 ```bash

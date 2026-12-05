@@ -15,13 +15,14 @@ from mlx_one import __version__
 from mlx_one.engine.device_executor import DeviceExecutor, device_iterator
 from mlx_one.text import LoadedTextModel, TextGenerationOptions
 
-# MLX and the divider use gray. ONE uses the orange sampled from the project logo.
+# Match the lowercase logo wordmark. The divider uses the same gray as mlx.
 _WORDMARK = (
-    ("█   █  █      ", "█   █     ", " ███   █   █  █████"),
-    ("██ ██  █      ", " █ █      ", "█   █  ██  █  █"),
-    ("█ █ █  █      ", "  █   ███ ", "█   █  █ █ █  ████"),
-    ("█   █  █      ", " █ █      ", "█   █  █  ██  █"),
-    ("█   █  █████  ", "█   █     ", " ███   █   █  █████"),
+    ("       █", ""),
+    ("██ ██  █    █   █      ", " ███   ████    ███"),
+    ("█ █ █  █     █ █       ", "█   █  █   █  █   █"),
+    ("█ █ █  █      █   ███  ", "█   █  █   █  █████"),
+    ("█ █ █  █     █ █       ", "█   █  █   █  █"),
+    ("█ █ █   ██  █   █      ", " ███   █   █   ████"),
 )
 _LOGO_GRAY = (148, 148, 148)
 _LOGO_ORANGE = (254, 87, 1)
@@ -79,9 +80,9 @@ def chat_command(
             raise ValueError("terminal chat requires a native text checkpoint with a chat template")
         metadata = manager.model_info()
         click.echo()
-        for left, middle, right in _WORDMARK:
-            click.echo(_brand_style(left + middle, gray=True) + _brand_style(right))
-        title = _brand_style("MLX-", gray=True, bold=True) + _brand_style("One", bold=True)
+        for left, right in _WORDMARK:
+            click.echo(_brand_style(left, gray=True) + (_brand_style(right) if right else ""))
+        title = _brand_style("mlx-", gray=True, bold=True) + _brand_style("one", bold=True)
         click.echo(f"{title} {__version__}  ·  Native MLX  ·  Text chat")
         click.echo(f"Model  {metadata.id.translate(_TERMINAL_CONTROLS)}")
         click.echo(f"Context  {metadata.context_length:,} tokens")
