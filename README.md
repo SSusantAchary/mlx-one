@@ -265,6 +265,17 @@ with Engine(model="openai-community/gpt2") as engine:
 A local snapshot path also works. Use `revision` to pin an immutable checkpoint
 and `offline=True` when all required assets are already cached.
 
+### Terminal chat
+
+```bash
+mlx-one chat LiquidAI/LFM2-350M
+```
+
+Chat streams responses and prints prefill speed, decode speed, and time to first
+token when available. Use `/regen` to retry the last prompt, `/clear` to start
+over, or `/read path/to/file.txt` to attach text to the next prompt. Use
+`--show-thinking` to display reasoning when the model exposes it.
+
 ### Run the CLI
 
 ```bash
