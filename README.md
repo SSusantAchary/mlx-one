@@ -51,7 +51,7 @@ Open the bundled Web UI at `http://127.0.0.1:8888`.
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="docs/assets/mlx-one-terminal-chat.png"><img src="docs/assets/mlx-one-terminal-chat.png" alt="MLX-One terminal chat with the gray and orange wordmark, LFM2 response, and live timings" width="100%"></a><br>
+      <a href="docs/assets/mlx-one-terminal-chat.png"><img src="docs/assets/mlx-one-terminal-chat.png" alt="MLX-ONE terminal chat with gray MLX, orange ONE, an LFM2 response, and live timings" width="100%"></a><br>
       <strong>Terminal chat</strong> · <code>mlx-one chat</code>
     </td>
     <td width="50%" align="center" valign="top">
