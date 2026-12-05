@@ -330,6 +330,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#terminal-chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Terminal chat
+      </span>
+    </span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#what-it-makes-possible" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2462,6 +2473,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#terminal-chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Terminal chat
+      </span>
+    </span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#what-it-makes-possible" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2609,6 +2631,24 @@ Face checkpoints for all eight. <a href="models/">Supported models and checkpoin
 <p><a class="md-button md-button--primary" href="getting-started/">Get started</a>
 <a class="md-button" href="models/">Supported models</a>
 <a class="md-button" href="reference/architecture/">How it works</a></p>
+<h2 id="terminal-chat">Terminal chat<a class="headerlink" href="#terminal-chat" title="Permanent link">&para;</a></h2>
+<p>The 0.1.6 candidate includes interactive terminal chat. With that build installed,
+run the following command. Add <code>--offline</code> when the checkpoint is already cached.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mlx-one<span class="w"> </span>chat<span class="w"> </span>LiquidAI/LFM2-350M
+</code></pre></div>
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="assets/repository/docs/assets/mlx-one-terminal-chat.png"><img src="assets/repository/docs/assets/mlx-one-terminal-chat.png" alt="MLX-ONE terminal chat with gray MLX, orange ONE, and live timings" width="100%"></a><br>
+      <strong>Terminal chat</strong> · <code>mlx-one chat</code>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="assets/repository/docs/assets/mlx-one-image-generation.png"><img src="assets/repository/docs/assets/mlx-one-image-generation.png" alt="MLX-One Web UI displaying a generated image" width="100%"></a><br>
+      <strong>Bundled Web UI</strong> · <code>mlx-one serve</code>
+    </td>
+  </tr>
+</table>
+
 <h2 id="what-it-makes-possible">What it makes possible<a class="headerlink" href="#what-it-makes-possible" title="Permanent link">&para;</a></h2>
 <p class="modality-intro"><strong>46 native model types</strong> for generation, perception, speech and retrieval on Apple Silicon.</p>
 <div class="modality-cards" aria-label="Native model types by modality">
@@ -2724,7 +2764,7 @@ and performance qualification varies by checkpoint.</p>
 <a href="https://pypi.org/project/mlx-one/0.1.5/#files">PyPI files</a> ·
 <a href="releases/0.1.4/">Previous release</a></p>
 <h3 id="create-an-image">Create an image<a class="headerlink" href="#create-an-image" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mlx-one<span class="w"> </span>image<span class="w"> </span>serve<span class="w"> </span>mflux-community/flux2-klein-4b-mflux-q4<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mlx-one<span class="w"> </span>image<span class="w"> </span>serve<span class="w"> </span>mflux-community/flux2-klein-4b-mflux-q4<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
 <p>Open the local Web UI at <code>http://127.0.0.1:8080</code>, select <strong>Create Image</strong>, and
 watch progress before downloading the finished PNG.
