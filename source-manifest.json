@@ -15,6 +15,7 @@
     "docs/architecture/index.md": "a64fbea85be2b0fbbd9802106b833700c6b309bac253ffde4a7d9a59b69a694d",
     "docs/assets/mlx-one-architecture-apple-silicon.png": "050ef8894ffae58b6a7870874a4dba9ad653e2c3c1b91fbb397bf0f7673591a8",
     "docs/assets/mlx-one-image-generation.png": "0fbd7da8e4ca5db218997dece645c324a6caa31ba3f2b391eae6ef465b84696b",
+    "docs/assets/mlx-one-modality-comparison.png": "740f5dd5039de3d2ef8139eb13c5df83fe1d6f28b39bb4151354f11b70678087",
     "docs/assets/mlx-one-supported-model-ecosystem.png": "d8d1d778544b098c7c02384c20e571257f7f07219d183e53b976651f7aaf5770",
     "docs/benchmarks/README.md": "01dfaefb98867499823e682db5633ecd136f709cc5e04b64d272c608e627805e",
     "docs/benchmarks/audio/performance.md": "61f4d2a167400416f48eea5bf51223a02c9ff57cd1ee7351ea8308b139c257a4",
@@ -206,7 +207,7 @@
     "website/pages/guides/generate.md": "9bec2fc7b645f1f25940ec34d0a379b13fa34c079d931bb656a25d47ecbfa708",
     "website/pages/guides/memory.md": "193f42e75066ee7f8886fbeaf3b989ea1917870ba800239357c00a186f58f93b",
     "website/pages/guides/retrieval.md": "cd7049800826e43b5d575987257eef8eb3934537ecf24da37be5f06d5d81536e",
-    "website/pages/index.md": "275550dd9de321615f0369a0c0f530cdc1ac31b18b10559ddeafdcc5d8cfec56",
+    "website/pages/index.md": "fabea161f771d83b7db6b8d4d7a0fd37ee870470d488bdc32ce6c754b9d57773",
     "website/pages/insights.md": "86d162588547e7f70eaf97e483a42d7e680da5e011ee4887037fb99a783d8f44",
     "website/pages/releases/0.1.5.md": "a928feb98015ca96f0ec22c0c6b760db568c7b0a035e2698d7c40e371021deae",
     "website/support.py": "ef4bd489ecf960567aa74a75984283469a97a6d5dbcad652f0afc9ae869842e2"
