@@ -551,6 +551,13 @@ Support applies to the checkpoint, precision and operations recorded in the
 [0.1.1 catalog](https://github.com/SSusantAchary/mlx-one/blob/main/src/mlx_one/data/model_support_release_20261108.json) and
 [additional checkpoint results](https://github.com/SSusantAchary/mlx-one/blob/main/docs/qualification/batch-1-sub-6b/results.json).
 
+## Modality Comparison
+
+[![Documented model and task support across MLX-One, MLX-LM, oMLX, Rapid-MLX, vLLM-MLX, and mlxcel](docs/assets/mlx-one-modality-comparison.png)](docs/assets/mlx-one-modality-comparison.png)
+
+Snapshot from December 5, 2026. Model coverage, quality, and performance vary
+by project and checkpoint.
+
 ## Native Inference Engine and MLXBoost
 
 `mlx_one.Engine` manages a native text model's lifecycle, synchronous generation,
