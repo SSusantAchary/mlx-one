@@ -20,6 +20,7 @@ from mlx_one.audio.evaluation import (
 )
 from mlx_one.benchmark import BenchmarkError, benchmark_inference, load_prompts
 from mlx_one.calibration import CalibrationError, run_calibration
+from mlx_one.cli_chat import chat_command
 from mlx_one.cli_upgrade import upgrade_command
 from mlx_one.comparison import ComparisonError, compare_results, load_gates, load_result
 from mlx_one.datasets import DatasetError, dataset_spec_from_path, load_records, preview_dataset
@@ -102,6 +103,7 @@ def main() -> None:
     """Train anywhere. Prove it on Apple Silicon."""
 
 
+main.add_command(chat_command)
 main.add_command(upgrade_command)
 
 
@@ -934,7 +936,7 @@ def serve_command(
     except (ImportError, OSError, RuntimeError, ValueError) as exc:
         if isinstance(exc, ImportError) and exc.name in {"fastapi", "uvicorn"}:
             raise click.ClickException(
-                "Native serving requires: pip install 'mlx-one[server]'"
+                "Serving dependencies are missing. Reinstall with: python -m pip install --upgrade mlx-one"
             ) from exc
         raise click.ClickException(str(exc)) from exc
 

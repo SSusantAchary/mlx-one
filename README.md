@@ -28,12 +28,38 @@ loading, execution and developer tooling.
 ## Install and run
 
 MLX-One runs natively on Apple Silicon. Use macOS 15+ with Python 3.10+ and
-MLX 0.32.2. Version **0.1.5** is available on PyPI.
+MLX 0.32.2. Starting with 0.1.6, the standard install includes the HTTP server
+and the Web UI. For 0.1.5, install `mlx-one[server]` to use them.
 
 ```bash
-python -m pip install --upgrade "mlx-one[server]==0.1.5"
+python -m pip install --upgrade mlx-one
 mlx-one --version
 ```
+
+### Try MLX-One
+
+```bash
+# Chat in your terminal
+mlx-one chat LiquidAI/LFM2-350M
+
+# Start the Web UI and OpenAI-compatible API in another terminal
+mlx-one serve LiquidAI/LFM2-350M --alias lfm2-local --port 8888
+```
+
+Open the bundled Web UI at `http://127.0.0.1:8888`.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/assets/mlx-one-terminal-chat.png"><img src="docs/assets/mlx-one-terminal-chat.png" alt="MLX-One terminal chat with the gray and orange wordmark, LFM2 response, and live timings" width="100%"></a><br>
+      <strong>Terminal chat</strong> · <code>mlx-one chat</code>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/assets/mlx-one-image-generation.png"><img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="100%"></a><br>
+      <strong>Bundled Web UI</strong> · <code>mlx-one serve</code>
+    </td>
+  </tr>
+</table>
 
 Generate text with a pinned checkpoint:
 
@@ -47,32 +73,20 @@ with Engine(model="openai-community/gpt2") as engine:
 Create an image with the `vision` extra.
 
 ```bash
-python -m pip install --upgrade "mlx-one[server,vision]==0.1.5"
+python -m pip install --upgrade "mlx-one[vision]"
 mlx-one image generate mflux-community/flux2-klein-4b-mflux-q4 \
   --prompt "A red fox in a snowy forest at dawn" \
   --width 512 --height 512 --steps 4 --seed 17 \
   --output ./fox.png
 ```
 
-Start the HTTP server and open `http://127.0.0.1:8888` for the bundled Web UI:
-
-```bash
-mlx-one serve LiquidAI/LFM2-350M --inference-mode reference_dense \
-  --host 127.0.0.1 --port 8888 --alias lfm2-local
-```
-
 See [Quick Start](#quick-start) for the full setup and task examples.
 
 ## Web UI
 
-<p align="center">
-  <a href="docs/assets/mlx-one-image-generation.png">
-    <img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="1100">
-  </a>
-</p>
-
-The built-in Web UI includes chat and on-device image generation. This image
-was generated with FLUX.2 Klein 4B Q4 on an Apple M4.
+The built-in Web UI includes chat and on-device image generation. The
+[preview above](#try-mlx-one) shows an image generated with FLUX.2 Klein 4B
+Q4 on an Apple M4.
 
 The native image engine also accepts the published MOSS-Image-SFT Q4 bundle
 under `mflux-community/moss-image-sft-mflux-q4`. The MOSS path has passed
@@ -203,15 +217,11 @@ Downloaded qualification weights were removed after recording results.
 
 Task availability varies by checkpoint and interface.
 
-## Version 0.1.4
+## Version 0.1.6
 
-**Published on PyPI on 15 November 2026.** This
-release refreshes the chat workspace, adds serving progress/timing logs, fixes
-GPT-OSS reasoning-only streams and recommends an 8192-token output budget with
-low reasoning effort when context allows. Explicit user limits are preserved.
-Native sampling and eligible GPT-OSS execution have bounded optimizations;
-sustained long-response speed remains variable. Full 128K HTTP/tool workflows
-are not qualified by these short-context measurements.
+The default install includes HTTP serving and the bundled Web UI. Image
+generation uses the optional `vision` extra. Existing install commands with
+`[server]` remain compatible.
 
 ## Version 0.1.5
 
@@ -232,19 +242,19 @@ MLX and MLX Metal are pinned to 0.32.2; Python 3.12.11 is the tested development
 version. From a checkout of the current source, install the task dependencies:
 
 ```bash
-python -m pip install -e '.[server,vision,kokoro]'
+python -m pip install -e '.[vision,kokoro]'
 ```
 
-Install or upgrade to the published 0.1.5 release.
+Install or upgrade from PyPI.
 
 ```bash
-python -m pip install --upgrade "mlx-one==0.1.5"
+python -m pip install --upgrade mlx-one
 ```
 
-For the HTTP server, vision and OCR dependencies:
+For vision, OCR, and English speech synthesis:
 
 ```bash
-python -m pip install --upgrade "mlx-one[server,vision,ocr,kokoro]==0.1.5"
+python -m pip install --upgrade "mlx-one[vision,ocr,kokoro]"
 mlx-one --version
 ```
 
@@ -278,6 +288,18 @@ mlx-one generate openai-community/gpt2 "The future of local AI is" \
 
 Add `--stream` for incremental text or `--offline` for cached/local assets.
 
+### Terminal chat
+
+```bash
+mlx-one chat LiquidAI/LFM2-350M
+```
+
+Chat streams responses in your terminal and reports prefill speed, decode speed,
+and time to first token when available. Use `/regen` to retry the last prompt,
+`/clear` to reset the conversation, or `/read path/to/file.txt` to attach text to
+the next prompt. Press Ctrl+C to stop a response or type `/exit` to leave.
+Add `--offline` to use an already cached checkpoint.
+
 ### Run Task-Specific Models
 
 ```bash
@@ -300,8 +322,6 @@ dense encoder with a paired scorer using MLX-One APIs. Use the recorded immutabl
 revisions when reproducing the validation results.
 
 ### Start the HTTP server
-
-The source installation above includes the server dependencies:
 
 ```bash
 mlx-one serve LiquidAI/LFM2-350M --inference-mode reference_dense \
@@ -531,6 +551,13 @@ Support applies to the checkpoint, precision and operations recorded in the
 [0.1.1 catalog](https://github.com/SSusantAchary/mlx-one/blob/main/src/mlx_one/data/model_support_release_20261108.json) and
 [additional checkpoint results](https://github.com/SSusantAchary/mlx-one/blob/main/docs/qualification/batch-1-sub-6b/results.json).
 
+## Modality Comparison
+
+[![Documented model and task support across MLX-One, MLX-LM, oMLX, Rapid-MLX, vLLM-MLX, and mlxcel](docs/assets/mlx-one-modality-comparison.png)](docs/assets/mlx-one-modality-comparison.png)
+
+Snapshot from December 5, 2026. Model coverage, quality, and performance vary
+by project and checkpoint.
+
 ## Native Inference Engine and MLXBoost
 
 `mlx_one.Engine` manages a native text model's lifecycle, synchronous generation,
@@ -623,15 +650,9 @@ Serve a complete local task bundle with `mlx-one serve ./bundle --alias local`.
 
 ## Contributing
 
-Susant Achary maintains MLX-One and implements code changes and model
-adaptations. Use GitHub Issues to report bugs, suggest improvements, or request
-support for a new model.
-
-- [Report a bug](https://github.com/SSusantAchary/mlx-one/issues/new?template=bug_report.yml)
-- [Suggest an improvement](https://github.com/SSusantAchary/mlx-one/issues/new?template=feature_request.yml)
-- [Request a model adaptation](https://github.com/SSusantAchary/mlx-one/issues/new?template=model_request.yml)
-
-The target for an initial response to a model request is 24 hours.
+Open a pull request to add support for a new model. Include the checkpoint link
+and a reproducible validation command. We aim to merge model additions that
+pass validation within 24 hours.
 
 ## Security
 
@@ -651,7 +672,7 @@ author = {Achary, S. Susant},
 title  = {mlx-one: Unified Native MLX Stack for Apple Silicon},
 year   = {2026},
 url    = {https://github.com/SSusantAchary/mlx-one},
-note   = {Version 0.1.5. Native GPU-accelerated machine learning workflows on Apple Silicon}
+note   = {Version 0.1.6. Native GPU-accelerated machine learning workflows on Apple Silicon}
 }
 ```
 

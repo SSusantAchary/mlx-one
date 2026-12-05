@@ -59,7 +59,7 @@ def main():
         "database": "https://api.osv.dev/v1/querybatch",
         "packages": packages,
         "query": queries,
-        "scope": "Exact installed [server] dependencies plus bundled UI dependency inventory; "
+        "scope": "Exact installed package dependencies plus bundled UI dependency inventory; "
         "no known advisory returned does not prove absence of all vulnerabilities.",
     }
     try:
