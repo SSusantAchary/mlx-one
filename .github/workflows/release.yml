@@ -107,7 +107,7 @@ jobs:
           WHEEL_ENV="$(mktemp -d /tmp/mlx-one-release-wheel.XXXXXX)"
           python -m venv "$WHEEL_ENV"
           WHEEL_FILES=("$GITHUB_WORKSPACE"/dist/*.whl)
-          "$WHEEL_ENV/bin/python" -m pip install -c requirements/alpha-tested-constraints.txt "${WHEEL_FILES[0]}[server]"
+          "$WHEEL_ENV/bin/python" -m pip install -c requirements/alpha-tested-constraints.txt "${WHEEL_FILES[0]}"
           cp scripts/release/wheel_smoke.py "$WHEEL_ENV/wheel_smoke.py"
           cp scripts/release/expected_model_types.json "$WHEEL_ENV/expected_model_types.json"
           mkdir "$GITHUB_WORKSPACE/release-smoke"

@@ -934,7 +934,7 @@ def serve_command(
     except (ImportError, OSError, RuntimeError, ValueError) as exc:
         if isinstance(exc, ImportError) and exc.name in {"fastapi", "uvicorn"}:
             raise click.ClickException(
-                "Native serving requires: pip install 'mlx-one[server]'"
+                "Serving dependencies are missing. Reinstall with: python -m pip install --upgrade mlx-one"
             ) from exc
         raise click.ClickException(str(exc)) from exc
 

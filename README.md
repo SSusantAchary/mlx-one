@@ -28,10 +28,11 @@ loading, execution and developer tooling.
 ## Install and run
 
 MLX-One runs natively on Apple Silicon. Use macOS 15+ with Python 3.10+ and
-MLX 0.32.2. Version **0.1.5** is available on PyPI.
+MLX 0.32.2. Starting with 0.1.6, the standard install includes the HTTP server
+and the Web UI. For 0.1.5, install `mlx-one[server]` to use them.
 
 ```bash
-python -m pip install --upgrade "mlx-one[server]==0.1.5"
+python -m pip install --upgrade mlx-one
 mlx-one --version
 ```
 
@@ -47,7 +48,7 @@ with Engine(model="openai-community/gpt2") as engine:
 Create an image with the `vision` extra.
 
 ```bash
-python -m pip install --upgrade "mlx-one[server,vision]==0.1.5"
+python -m pip install --upgrade "mlx-one[vision]"
 mlx-one image generate mflux-community/flux2-klein-4b-mflux-q4 \
   --prompt "A red fox in a snowy forest at dawn" \
   --width 512 --height 512 --steps 4 --seed 17 \
@@ -203,15 +204,11 @@ Downloaded qualification weights were removed after recording results.
 
 Task availability varies by checkpoint and interface.
 
-## Version 0.1.4
+## Version 0.1.6
 
-**Published on PyPI on 15 November 2026.** This
-release refreshes the chat workspace, adds serving progress/timing logs, fixes
-GPT-OSS reasoning-only streams and recommends an 8192-token output budget with
-low reasoning effort when context allows. Explicit user limits are preserved.
-Native sampling and eligible GPT-OSS execution have bounded optimizations;
-sustained long-response speed remains variable. Full 128K HTTP/tool workflows
-are not qualified by these short-context measurements.
+The default install includes HTTP serving and the bundled Web UI. Image
+generation uses the optional `vision` extra. Existing install commands with
+`[server]` remain compatible.
 
 ## Version 0.1.5
 
@@ -232,19 +229,19 @@ MLX and MLX Metal are pinned to 0.32.2; Python 3.12.11 is the tested development
 version. From a checkout of the current source, install the task dependencies:
 
 ```bash
-python -m pip install -e '.[server,vision,kokoro]'
+python -m pip install -e '.[vision,kokoro]'
 ```
 
-Install or upgrade to the published 0.1.5 release.
+Install or upgrade from PyPI.
 
 ```bash
-python -m pip install --upgrade "mlx-one==0.1.5"
+python -m pip install --upgrade mlx-one
 ```
 
-For the HTTP server, vision and OCR dependencies:
+For vision, OCR, and English speech synthesis:
 
 ```bash
-python -m pip install --upgrade "mlx-one[server,vision,ocr,kokoro]==0.1.5"
+python -m pip install --upgrade "mlx-one[vision,ocr,kokoro]"
 mlx-one --version
 ```
 
@@ -300,8 +297,6 @@ dense encoder with a paired scorer using MLX-One APIs. Use the recorded immutabl
 revisions when reproducing the validation results.
 
 ### Start the HTTP server
-
-The source installation above includes the server dependencies:
 
 ```bash
 mlx-one serve LiquidAI/LFM2-350M --inference-mode reference_dense \
@@ -623,15 +618,9 @@ Serve a complete local task bundle with `mlx-one serve ./bundle --alias local`.
 
 ## Contributing
 
-Susant Achary maintains MLX-One and implements code changes and model
-adaptations. Use GitHub Issues to report bugs, suggest improvements, or request
-support for a new model.
-
-- [Report a bug](https://github.com/SSusantAchary/mlx-one/issues/new?template=bug_report.yml)
-- [Suggest an improvement](https://github.com/SSusantAchary/mlx-one/issues/new?template=feature_request.yml)
-- [Request a model adaptation](https://github.com/SSusantAchary/mlx-one/issues/new?template=model_request.yml)
-
-The target for an initial response to a model request is 24 hours.
+Open a pull request to add support for a new model. Include the checkpoint link
+and a reproducible validation command. We aim to merge model additions that
+pass validation within 24 hours.
 
 ## Security
 
