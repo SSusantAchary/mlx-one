@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import signal
 import threading
 import uuid
@@ -14,10 +15,15 @@ from mlx_one import __version__
 from mlx_one.engine.device_executor import DeviceExecutor, device_iterator
 from mlx_one.text import LoadedTextModel, TextGenerationOptions
 
-_WORDMARK = """╔═╗╔═╗ ╔╗    ╔╗ ╔╗       ╔══╗ ╔╗ ╔╗ ╔══╗
-║ ╚╝ ║ ║║     ╚╦╝  ━━━   ║╔╗║ ║╚╗║║ ║╔═╝
-║╔╗╔╗║ ║╚══╗ ╔╩╗         ║╚╝║ ║╔╚╝║ ║╚═╗
-╚╝╚╝╚╝ ╚═══╝ ╚╝╚╝        ╚══╝ ╚╝╚═╝ ╚══╝"""
+# The middle stroke uses the orange sampled from the project logo.
+_WORDMARK = (
+    ("█   █  █      ", "█   █     ", " ███   █   █  █████"),
+    ("██ ██  █      ", " █ █      ", "█   █  ██  █  █"),
+    ("█ █ █  █      ", "  █   ███ ", "█   █  █ █ █  ████"),
+    ("█   █  █      ", " █ █      ", "█   █  █  ██  █"),
+    ("█   █  █████  ", "█   █     ", " ███   █   █  █████"),
+)
+_LOGO_ORANGE = (254, 87, 1)
 
 # A checkpoint or file can contain terminal control bytes.
 _TERMINAL_CONTROLS = dict.fromkeys(
@@ -25,6 +31,17 @@ _TERMINAL_CONTROLS = dict.fromkeys(
 )
 _MAX_FILE_BYTES = 1024 * 1024
 _CHAT_ERRORS = (OSError, RuntimeError, ValueError)
+
+
+def _accent(text: str) -> str:
+    term = os.getenv("TERM", "")
+    if os.getenv("NO_COLOR") or term == "dumb":
+        return text
+    if os.getenv("COLORTERM", "").lower() in {"truecolor", "24bit"}:
+        return click.style(text, fg=_LOGO_ORANGE)
+    if "256color" in term:
+        return click.style(text, fg=202)
+    return click.style(text, fg="bright_red")
 
 
 @click.command("chat", help="Chat interactively with a native text checkpoint in the terminal.")
@@ -58,8 +75,12 @@ def chat_command(
         if not isinstance(bundle, LoadedTextModel) or bundle.chat_template is None:
             raise ValueError("terminal chat requires a native text checkpoint with a chat template")
         metadata = manager.model_info()
-        click.secho(_WORDMARK, fg="bright_yellow")
-        click.echo(f"MLX-One {__version__}  ·  Native MLX  ·  Text chat")
+        click.echo()
+        for left, accent, right in _WORDMARK:
+            click.echo(left + _accent(accent) + right)
+        click.echo(
+            f"{click.style('MLX-One', bold=True)} {__version__}  ·  Native MLX  ·  Text chat"
+        )
         click.echo(f"Model  {metadata.id.translate(_TERMINAL_CONTROLS)}")
         click.echo(f"Context  {metadata.context_length:,} tokens")
         click.echo()
@@ -94,7 +115,7 @@ def _session(engine, device, model, options, show_thinking):
     stdin = click.get_text_stream("stdin")
     while True:
         click.echo()
-        click.secho("you › ", fg="bright_cyan", nl=False)
+        click.echo(_accent("you › "), nl=False)
         try:
             line = stdin.readline()
         except KeyboardInterrupt:
@@ -212,7 +233,7 @@ def _stream_turn(engine, device, model, messages, options, namespace, show_think
     if channel is not None:
         click.echo()
     if cancel.is_set():
-        click.secho("Generation stopped.", fg="bright_yellow")
+        click.echo(_accent("Generation stopped."))
         return None
     if not completed:
         raise RuntimeError("response ended without a completion event")
@@ -226,5 +247,5 @@ def _stream_turn(engine, device, model, messages, options, namespace, show_think
             if (value := metrics.get(key)) is not None:
                 stats.append(f"{label} {value:,.1f} {unit}")
         if stats:
-            click.secho("  ·  ".join(stats), fg="bright_magenta")
+            click.echo(f"{_accent('↳')} {'  ·  '.join(stats)}")
     return "".join(response)
