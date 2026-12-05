@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -607,15 +608,46 @@ def _checkpoint_files(root: Path) -> tuple[tuple[Path, ...], dict[str, str] | No
     elif len(files) != 1:
         raise TextModelLoadError("multiple safetensors files require an index")
     resolved_root = root.resolve()
-    # Hub snapshots intentionally link into their own repository blob store.
-    # Arbitrary local symlinks and non-safetensors index targets are not weights.
-    cache_blobs = (root.parent.parent / "blobs").resolve()
-    hub_snapshot = (root.parent.name == "snapshots"
-                    and root.parent.parent.name.startswith("models--")
-                    and re.fullmatch(r"[0-9a-f]{40,64}", root.name))
-    if any(path.suffix != ".safetensors" or (
-        path.resolve().parent != resolved_root
-        and not (hub_snapshot and path.resolve().parent == cache_blobs)
-    ) for path in files):
+    if not all(_safe_checkpoint_shard(path, resolved_root) for path in files):
         raise TextModelLoadError("safetensors checkpoint references an unsafe shard")
     return files, expected_map
+
+
+def _safe_checkpoint_shard(path: Path, root: Path) -> bool:
+    if path.suffix != ".safetensors":
+        return False
+    try:
+        resolved = path.resolve(strict=True)
+        if resolved.parent == root:
+            return True
+        repo = root.parent.parent
+        if not (
+            root.parent.name == "snapshots"
+            and repo.name.startswith("models--")
+            and re.fullmatch(r"[0-9a-f]{40,64}", root.name)
+        ):
+            return False
+        repo_blobs = repo / "blobs"
+        if resolved.parent == repo_blobs:
+            return True
+
+        # Xet can deduplicate a repo blob into the shared Hub cache. Require the
+        # snapshot link, repo blob link, and final file to match that layout.
+        repo_blob = Path(os.path.abspath(root / path.readlink()))
+        shared = repo.parent / "blobs"
+        digest = resolved.name
+        if not (
+            repo_blob.parent == repo_blobs
+            and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", repo_blob.name)
+            and re.fullmatch(r"[0-9a-f]{64}", digest)
+            and resolved == shared / digest[:2] / digest
+            and Path(os.path.abspath(repo_blobs / repo_blob.readlink())) == resolved
+        ):
+            return False
+        marker = shared / ".huggingface-shared-blobs"
+        if marker.is_symlink() or not marker.is_file():
+            return False
+        with marker.open("rb") as contents:
+            return contents.read(3) == b"1\n"
+    except (OSError, RuntimeError):
+        return False

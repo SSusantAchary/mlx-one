@@ -1,6 +1,7 @@
 """Early loader rejection, including genuine CPU non-finite payload validation."""
 
 import json
+import os
 import struct
 import sys
 
@@ -44,6 +45,36 @@ def test_pinned_hub_blob_links_remain_compatible(tmp_path):
     shard = root / "model.safetensors"
     shard.symlink_to(blob)
     assert _checkpoint_files(root) == ((shard,), None)
+
+
+@pytest.mark.parametrize("layout", ["shared", "unmarked", "wrong-prefix", "outside"])
+def test_hub_shared_xet_shard_requires_the_expected_link_chain(tmp_path, layout):
+    cache = tmp_path / "hub"
+    repo = cache / "models--org--model"
+    root = repo / "snapshots" / ("a" * 40)
+    root.mkdir(parents=True)
+    repo_blobs = repo / "blobs"
+    repo_blobs.mkdir()
+    shared = cache / "blobs"
+    target_parent = {
+        "wrong-prefix": shared / "cd",
+        "outside": tmp_path / "outside" / "ab",
+    }.get(layout, shared / "ab")
+    target_parent.mkdir(parents=True)
+    if layout != "unmarked":
+        shared.mkdir(exist_ok=True)
+        (shared / ".huggingface-shared-blobs").write_text("1\n")
+    digest = "ab" * 32
+    (target_parent / digest).write_bytes(b"fixture")
+    repo_blob = repo_blobs / ("b" * 64)
+    repo_blob.symlink_to(os.path.relpath(target_parent / digest, repo_blobs))
+    shard = root / "model.safetensors"
+    shard.symlink_to(f"../../blobs/{repo_blob.name}")
+    if layout == "shared":
+        assert _checkpoint_files(root) == ((shard,), None)
+    else:
+        with pytest.raises(TextModelLoadError, match="unsafe shard"):
+            _checkpoint_files(root)
 
 
 def test_nonfinite_payload_fails_before_mlx_import(tmp_path, monkeypatch):
