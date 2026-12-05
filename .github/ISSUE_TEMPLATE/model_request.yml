@@ -1,0 +1,23 @@
+name: Model adaptation request
+description: Request native MLX-One support for a model or checkpoint.
+title: "[Model]: "
+body:
+  - type: input
+    id: checkpoint
+    attributes:
+      label: Model or checkpoint URL
+      description: Link to the publisher's checkpoint and include the revision if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Intended workflow
+      description: Describe what you want to run with this model.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Apple Silicon device and memory
+      placeholder: MacBook Air M4, 32 GB

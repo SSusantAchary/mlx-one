@@ -15,7 +15,7 @@
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"></a>
   <a href="https://github.com/SSusantAchary/mlx-one/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="Apache 2.0 License"></a>
   <img src="https://img.shields.io/badge/platform-Apple%20Silicon-black?logo=apple" alt="Apple Silicon">
-  <a href="https://pypi.org/project/mlx-one/0.1.4/"><img src="https://img.shields.io/badge/PyPI-0.1.4-15845d" alt="0.1.4 published on PyPI"></a>
+  <a href="https://pypi.org/project/mlx-one/"><img src="https://img.shields.io/pypi/v/mlx-one" alt="PyPI version"></a>
 </p>
 
 [**Install**](#install-and-run) | [**Quick Start**](#quick-start) | [**Web UI**](#web-ui) | [**Performance**](#model-performance) · [VLM](#vision-language-model-performance) · [Audio](#audio-model-performance) · [OCR](#ocr-model-performance) | [**Models**](#supported-modalities-and-models) | [**Architecture**](#architecture) | [**APIs**](#python-cli-and-http-apis) | [**Documentation**](#documentation)
@@ -28,11 +28,10 @@ loading, execution and developer tooling.
 ## Install and run
 
 MLX-One runs natively on Apple Silicon. Use macOS 15+ with Python 3.10+ and
-MLX 0.32.2. The published PyPI release is **0.1.4**; `main` is the **0.1.5**
-release candidate.
+MLX 0.32.2. Version **0.1.5** is available on PyPI.
 
 ```bash
-python -m pip install --upgrade "mlx-one[server]==0.1.4"
+python -m pip install --upgrade "mlx-one[server]==0.1.5"
 mlx-one --version
 ```
 
@@ -45,11 +44,10 @@ with Engine(model="openai-community/gpt2") as engine:
     print(engine.generate("The future of local AI is", max_tokens=64).text)
 ```
 
-Create an image from source. **Source-only until 0.1.5 ships in a tested
-wheel**; the published 0.1.4 wheel does not include the native image engine:
+Create an image with the `vision` extra.
 
 ```bash
-python -m pip install -e '.[server,vision]'
+python -m pip install --upgrade "mlx-one[server,vision]==0.1.5"
 mlx-one image generate mflux-community/flux2-klein-4b-mflux-q4 \
   --prompt "A red fox in a snowy forest at dawn" \
   --width 512 --height 512 --steps 4 --seed 17 \
@@ -215,21 +213,15 @@ Native sampling and eligible GPT-OSS execution have bounded optimizations;
 sustained long-response speed remains variable. Full 128K HTTP/tool workflows
 are not qualified by these short-context measurements.
 
-**0.1.5 is the current source candidate.** It adds the native Web UI Create
-Image flow, cached-token reporting, the Qwen2.5 continuous-batching matrix and
-the verified SSD prefix restart. Those features are source-only until the
-0.1.5 wheel passes the release-candidate smoke checks and is published. Paged
-KV performance, Q4/Q8 Gate D, Qwen3.5 MTP and MOSS-Image-SFT Q4 full-checkpoint
-validation remain under known limitations.
+## Version 0.1.5
 
-[GitHub releases](https://github.com/SSusantAchary/mlx-one/releases).
+This release adds the Web UI’s Create Image mode, cached-token reporting,
+Qwen2.5 continuous-batching qualification, and verified SSD prefix reuse across
+server restarts. Paged KV performance, Q4/Q8 KV compression, Qwen3.5 MTP, and
+MOSS-Image-SFT Q4 quality and performance remain under qualification.
 
-Install the published release:
-
-```bash
-python -m pip install --upgrade "mlx-one[server]==0.1.4"
-mlx-one --version
-```
+[PyPI release files](https://pypi.org/project/mlx-one/0.1.5/#files) ·
+[GitHub releases](https://github.com/SSusantAchary/mlx-one/releases)
 
 ## Quick Start
 
@@ -243,20 +235,23 @@ version. From a checkout of the current source, install the task dependencies:
 python -m pip install -e '.[server,vision,kokoro]'
 ```
 
-Install or upgrade to the published 0.1.4 release:
+Install or upgrade to the published 0.1.5 release.
 
 ```bash
-python -m pip install --upgrade "mlx-one==0.1.4"
+python -m pip install --upgrade "mlx-one==0.1.5"
 ```
 
 For the HTTP server, vision and OCR dependencies:
 
 ```bash
-python -m pip install --upgrade "mlx-one[server,vision,ocr,kokoro]==0.1.4"
+python -m pip install --upgrade "mlx-one[server,vision,ocr,kokoro]==0.1.5"
 mlx-one --version
 ```
 
-Git installs use the selected revision; `mlx-one upgrade` upgrades from Git main.
+Standard pip installs include the custom Metal shader sources. MLX compiles
+these kernels at runtime when a supported model path uses them. The experimental
+MLXBoost C++/Objective-C++ extension has a separate native build for developers.
+[Native extension build script](scripts/build_mlxboost_native.sh)
 
 ### Load a text checkpoint and generate
 
@@ -628,18 +623,15 @@ Serve a complete local task bundle with `mlx-one serve ./bundle --alias local`.
 
 ## Contributing
 
-Contributions are welcome. Open an issue or pull request against `main`. Keep
-changes focused, include tests for behavior changes, and run the documentation
-and lint checks before opening a PR:
+Susant Achary maintains MLX-One and implements code changes and model
+adaptations. Use GitHub Issues to report bugs, suggest improvements, or request
+support for a new model.
 
-```bash
-python scripts/release/check_documentation.py
-python scripts/release/check_lint.py
-python -m pytest --no-cov
-```
+- [Report a bug](https://github.com/SSusantAchary/mlx-one/issues/new?template=bug_report.yml)
+- [Suggest an improvement](https://github.com/SSusantAchary/mlx-one/issues/new?template=feature_request.yml)
+- [Request a model adaptation](https://github.com/SSusantAchary/mlx-one/issues/new?template=model_request.yml)
 
-CI is required on pull requests to `main`. Native-hardware and publication jobs
-are maintainer-triggered.
+The target for an initial response to a model request is 24 hours.
 
 ## Security
 
@@ -659,7 +651,7 @@ author = {Achary, S. Susant},
 title  = {mlx-one: Unified Native MLX Stack for Apple Silicon},
 year   = {2026},
 url    = {https://github.com/SSusantAchary/mlx-one},
-note   = {Version 0.1.4. Native GPU-accelerated machine learning workflows on Apple Silicon}
+note   = {Version 0.1.5. Native GPU-accelerated machine learning workflows on Apple Silicon}
 }
 ```
 
