@@ -36,6 +36,31 @@ python -m pip install --upgrade mlx-one
 mlx-one --version
 ```
 
+### Try MLX-One
+
+```bash
+# Chat in your terminal
+mlx-one chat LiquidAI/LFM2-350M
+
+# Start the Web UI and OpenAI-compatible API in another terminal
+mlx-one serve LiquidAI/LFM2-350M --alias lfm2-local --port 8888
+```
+
+Open the bundled Web UI at `http://127.0.0.1:8888`.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/assets/mlx-one-terminal-chat.png"><img src="docs/assets/mlx-one-terminal-chat.png" alt="MLX-One terminal chat with the gray and orange wordmark, LFM2 response, and live timings" width="100%"></a><br>
+      <strong>Terminal chat</strong> · <code>mlx-one chat</code>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/assets/mlx-one-image-generation.png"><img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="100%"></a><br>
+      <strong>Bundled Web UI</strong> · <code>mlx-one serve</code>
+    </td>
+  </tr>
+</table>
+
 Generate text with a pinned checkpoint:
 
 ```python
@@ -55,25 +80,13 @@ mlx-one image generate mflux-community/flux2-klein-4b-mflux-q4 \
   --output ./fox.png
 ```
 
-Start the HTTP server and open `http://127.0.0.1:8888` for the bundled Web UI:
-
-```bash
-mlx-one serve LiquidAI/LFM2-350M --inference-mode reference_dense \
-  --host 127.0.0.1 --port 8888 --alias lfm2-local
-```
-
 See [Quick Start](#quick-start) for the full setup and task examples.
 
 ## Web UI
 
-<p align="center">
-  <a href="docs/assets/mlx-one-image-generation.png">
-    <img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="1100">
-  </a>
-</p>
-
-The built-in Web UI includes chat and on-device image generation. This image
-was generated with FLUX.2 Klein 4B Q4 on an Apple M4.
+The built-in Web UI includes chat and on-device image generation. The
+[preview above](#try-mlx-one) shows an image generated with FLUX.2 Klein 4B
+Q4 on an Apple M4.
 
 The native image engine also accepts the published MOSS-Image-SFT Q4 bundle
 under `mflux-community/moss-image-sft-mflux-q4`. The MOSS path has passed
