@@ -47,6 +47,7 @@ from mlx_one.inspection import (
     inspect_model,
     write_inspection_result,
 )
+from mlx_one.monitor import monitor_command
 from mlx_one.ocr.cli import ocr_command
 from mlx_one.planning import (
     PlanningError,
@@ -104,6 +105,7 @@ def main() -> None:
 
 
 main.add_command(chat_command)
+main.add_command(monitor_command)
 main.add_command(upgrade_command)
 
 

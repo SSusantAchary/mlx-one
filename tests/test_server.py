@@ -1,4 +1,6 @@
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -83,6 +85,90 @@ def test_health_models_runtime_and_static_ui(tmp_path: Path) -> None:
         assert "mlx-one" in client.get("/chat/anything").text
 
 
+def test_compact_runtime_keeps_monitor_metrics_and_skips_diagnostics(tmp_path, monkeypatch):
+    def unexpected_diagnostics():
+        raise AssertionError("compact polling should skip detailed diagnostics")
+
+    engine = FakeEngineEngine()
+    engine.stats = RuntimeStats(decode_tokens_per_second=45.0, reused_prompt_tokens=700)
+    engine.memory_pressure_stats = lambda: {"state": "normal"}
+    engine.runtime_stats = unexpected_diagnostics
+    monkeypatch.setattr("mlx_one.server.app.collect_doctor_report", unexpected_diagnostics)
+    app = create_app(FakeManager(), engine, ui_dir=tmp_path)
+    with TestClient(app) as client:
+        response = client.get("/v1/runtime", params={"compact": "true"})
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["model"]["id"] == "test/model"
+        assert payload["scheduler"]["queue_depth"] == 0
+        assert "forward_traces" not in payload["scheduler"]
+        assert payload["decode_tokens_per_second"] == 45.0
+        assert payload["reused_prompt_tokens"] == 700
+        assert payload["inference"]["memory_pressure"]["state"] == "normal"
+        assert 0 <= payload["hardware"]["disk_pct"] <= 100
+        assert payload["recent_requests"] == []
+
+
+def test_macos_monitor_uses_disk_counter_deltas_and_ignores_new_or_reset_devices(monkeypatch):
+    from mlx_one.server import macos_metrics
+
+    counters = iter((
+        {"A": (10, 30), "B": (40, 60)},
+        {"A": (210, 130), "B": (10, 20), "C": (900, 900)},
+    ))
+    timestamps = iter((2.0, 4.0))
+    monkeypatch.setattr(macos_metrics, "time", SimpleNamespace(monotonic=lambda: next(timestamps)))
+    monkeypatch.setattr(macos_metrics, "_disk_counters", lambda: next(counters))
+    monkeypatch.setattr(macos_metrics, "_memory", lambda: (20, 32))
+    monkeypatch.setattr(macos_metrics, "gpu_temperature", lambda: 67.5)
+    monkeypatch.setattr(macos_metrics, "_query", lambda *_: '''
+        "model" = "Apple M4"
+        "gpu-core-count" = 10
+        "PerformanceStatistics" = {"Device Utilization %"=78,"Alloc system memory"=9}
+    ''')
+
+    hardware = macos_metrics.MacHardware()
+    first = hardware.sample()
+    assert first["disk_read_bytes_per_second"] is None
+    assert first["gpu_name"] == "Apple M4"
+    assert first["gpu_load_pct"] == 78
+    assert first["gpu_temp_c"] == 67.5
+    assert first["gpu_unified_bytes"] == 9
+    assert first["system_ram_used_bytes"] == 20
+    second = hardware.sample()
+    assert second["disk_read_bytes_per_second"] == 100
+    assert second["disk_write_bytes_per_second"] == 50
+
+
+def test_ioreport_energy_units_convert_to_watts():
+    from mlx_one.server.ioreport import watts_from_energy
+
+    assert watts_from_energy(1000, "mJ", 1.0) == 1.0
+    assert watts_from_energy(1_000_000, "uJ", 1.0) == 1.0
+    assert watts_from_energy(1_000_000_000, "nJ", 1.0) == 1.0
+    assert watts_from_energy(500, "mJ", 2.0) == 0.25
+    assert watts_from_energy(1, "J", 1.0) is None
+    assert watts_from_energy(1, "mJ", 0) is None
+
+
+def test_macos_hardware_merges_ioreport_power_and_memory(monkeypatch):
+    from mlx_one.server import macos_metrics
+
+    class FakeIOReport:
+        def sample(self):
+            return {"power_w": 4.5, "pcie_gbps": 0.0, "memory_gbps": 12.5}
+
+    monkeypatch.setattr(macos_metrics, "IOReportSampler", FakeIOReport)
+    monkeypatch.setattr(macos_metrics, "_disk_counters", lambda: {})
+    monkeypatch.setattr(macos_metrics, "_memory", lambda: (None, None))
+    monkeypatch.setattr(macos_metrics, "gpu_temperature", lambda: None)
+    monkeypatch.setattr(macos_metrics, "_query", lambda *_: "")
+
+    hardware = macos_metrics.MacHardware().sample()
+    assert hardware["power_w"] == 4.5
+    assert hardware["memory_gbps"] == 12.5
+
+
 def test_non_streaming_and_streaming_chat(tmp_path: Path) -> None:
     (tmp_path / "index.html").write_text("ok", encoding="utf-8")
     app = create_app(FakeManager(), FakeEngineEngine(), ui_dir=tmp_path)
@@ -95,6 +181,82 @@ def test_non_streaming_and_streaming_chat(tmp_path: Path) -> None:
         assert streamed.status_code == 200
         assert '"content":"Hello"' in streamed.text
         assert "data: [DONE]" in streamed.text
+        history = client.get("/v1/runtime?compact=true").json()["recent_requests"]
+        assert len(history) == 2
+        for row in history:
+            assert row["status"] == "Done"
+            assert row["prompt"] is None
+            assert row["prompt_tokens"] == 2
+            assert row["generated_tokens"] == 1
+            assert row["duration_ms"] >= 0
+
+
+def test_monitor_scopes_prompt_previews_to_api_key(tmp_path: Path) -> None:
+    from mlx_one.server.config import ServerConfig
+
+    config = ServerConfig(api_keys=("client-one", "client-two"))
+    app = create_app(FakeManager(), FakeEngineEngine(), ui_dir=tmp_path, config=config)
+    first = {"Authorization": "Bearer client-one"}
+    second = {"Authorization": "Bearer client-two"}
+    prompt = "Summarize the project"
+    payload = {"model": "test/model", "messages": [{"role": "user", "content": prompt}]}
+    with TestClient(app) as client:
+        assert client.post("/v1/chat/completions", json=payload, headers=first).status_code == 200
+        endpoint = "/v1/runtime?compact=true"
+        assert client.get(endpoint, headers=second).json()["recent_requests"] == []
+        assert client.get(endpoint).status_code == 401
+        assert client.get(endpoint, headers=first).json()["recent_requests"][0]["prompt"] == prompt
+
+
+def test_compact_runtime_reports_progress_before_chat_finishes(tmp_path, monkeypatch):
+    from mlx_one.server.config import ServerConfig
+
+    ready, finish = threading.Event(), threading.Event()
+
+    class PausedEngine(FakeEngineEngine):
+        def stream(self, **kwargs):
+            yield GenerationEvent(text="Hello", progress={
+                "generated_tokens": 12, "phase": "generating", "prompt_tokens": 32,
+                "decode_tokens_per_second": 20.0, "context_used": 44,
+                "reused_prompt_tokens": 10, "private": "omitted",
+            })
+            ready.set()
+            if finish.wait(5):
+                yield GenerationEvent(finish_reason="stop", metrics={"generated_tokens": 13})
+
+    config = ServerConfig(api_keys=("key-one", "key-two"))
+    monkeypatch.setattr(
+        "mlx_one.server.monitoring.MacHardware.sample", lambda _: {"gpu_load_pct": 67}
+    )
+    app = create_app(FakeManager(), PausedEngine(), ui_dir=tmp_path, config=config)
+    first = {"Authorization": "Bearer key-one"}
+    second = {"Authorization": "Bearer key-two"}
+    request = {"model": "test/model", "max_tokens": 120,
+               "messages": [{"role": "user", "content": "Hi"}]}
+    endpoint = "/v1/runtime?compact=true"
+    with TestClient(app) as client, ThreadPoolExecutor(max_workers=1) as worker:
+        response = worker.submit(client.post, "/v1/chat/completions", json=request, headers=first)
+        try:
+            assert ready.wait(5)
+            deadline = time.monotonic() + 2
+            while True:
+                snapshot = client.get(endpoint, headers=first).json()
+                if snapshot["active_request"] is not None or time.monotonic() >= deadline:
+                    break
+                time.sleep(0.02)
+            assert snapshot["active_request"] == {
+                "generated_tokens": 12, "phase": "generating", "prompt_tokens": 32,
+                "decode_tokens_per_second": 20.0, "context_used": 44,
+                "reused_prompt_tokens": 10, "max_tokens": 120,
+            }
+            assert snapshot["recent_requests"] == []
+            assert client.get(endpoint, headers=second).json()["active_request"] is None
+        finally:
+            finish.set()
+        assert response.result(timeout=5).status_code == 200
+        snapshot = client.get(endpoint, headers=first).json()
+        assert snapshot["active_request"] is None
+        assert snapshot["recent_requests"][0]["generated_tokens"] == 13
 
 
 def test_chat_validation_and_invalid_model(tmp_path: Path) -> None:

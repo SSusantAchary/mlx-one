@@ -39,6 +39,7 @@ from mlx_one.server.images import (
 )
 from mlx_one.server.media import ImageResolver, MediaError
 from mlx_one.server.model_manager import ModelManager
+from mlx_one.server.monitoring import ServerMonitor
 from mlx_one.server.scheduler import GenerationScheduler, QueueFullError, RequestTimeoutError
 from mlx_one.server.schemas import (
     ChatCompletionRequest,
@@ -173,6 +174,7 @@ def create_app(
     image_engines: Mapping[str, ImageEngine] | None = None,
 ) -> FastAPI:
     settings = config or ServerConfig(warmup=False, cache_prompt=False, timeout=0)
+    monitor = ServerMonitor()
     image_models = dict(image_engines or {})
     manager = model_manager or ModelManager(
         alias=settings.alias, context_length=settings.context_length
@@ -376,6 +378,9 @@ def create_app(
 
     authorization_dependency = Depends(authorize)
 
+    def monitor_principal(request: Request) -> str | None:
+        return request.state.cache_namespace if settings.api_keys else None
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         def release() -> None:
@@ -514,15 +519,17 @@ def create_app(
                       code="unsupported_operation")
 
     @app.get("/v1/runtime")
-    async def runtime(auth: None | JSONResponse = authorization_dependency) -> Any:
+    async def runtime(request: Request, compact: bool = False,
+                      auth: None | JSONResponse = authorization_dependency) -> Any:
         if auth is not None:
             return auth
         result: dict[str, Any] = {"backend": "mlx", "device": "gpu"}
-        try:
-            report = collect_doctor_report()
-            result.update({"chip": report.chip, "platform": report.operating_system.lower()})
-        except Exception:
-            result.update({"chip": None, "platform": "apple-silicon"})
+        if not compact:
+            try:
+                report = collect_doctor_report()
+                result.update({"chip": report.chip, "platform": report.operating_system.lower()})
+            except Exception:
+                result.update({"chip": None, "platform": "apple-silicon"})
         try:
             result["model"] = manager.model_info().to_dict()
         except RuntimeError:
@@ -531,14 +538,24 @@ def create_app(
             {key: value for key, value in engine.stats.to_dict().items() if value is not None}
         )
         result["server"] = settings.public_dict()
-        result["scheduler"] = jobs.stats()
+        scheduler_stats = jobs.stats()
+        result["scheduler"] = ({key: value for key, value in scheduler_stats.items()
+                                if key != "forward_traces"} if compact else scheduler_stats)
         cache_stats = getattr(engine, "cache_stats", None)
         result["cache"] = cache_stats() if callable(cache_stats) else {}
+        if memory_admission is not None:
+            result["memory_budget"] = memory_admission.stats()
+        if compact:
+            principal = monitor_principal(request)
+            pressure = getattr(engine, "memory_pressure_stats", None)
+            result["inference"] = {"memory_pressure": pressure() if callable(pressure) else None}
+            result["hardware"] = await monitor.hardware()
+            result["active_request"] = monitor.active(principal)
+            result["recent_requests"] = monitor.recent(principal)
+            return result
         runtime_stats = getattr(engine, "runtime_stats", None)
         if callable(runtime_stats):
             result["inference"] = runtime_stats()
-        if memory_admission is not None:
-            result["memory_budget"] = memory_admission.stats()
         transcription = services.get("transcription")
         capability = getattr(transcription, "capabilities", None)
         result["transcription"] = (
@@ -637,7 +654,9 @@ def create_app(
         except (RuntimeError, ValueError, KeyError) as exc:
             return _error(400, str(exc), "invalid_request_error")
         completion_id, created = f"cmpl-{uuid.uuid4().hex}", int(time.time())
-        stream = _until_disconnected(request, stream)
+        stream = _until_disconnected(
+            request, monitor.observe(stream, monitor_principal(request), body.prompt, body.max_tokens)
+        )
         if body.stream:
             try:
                 first_event = await anext(stream)
@@ -881,7 +900,12 @@ def create_app(
             return _error(429, "generation queue is full", "rate_limit_error")
         except (RuntimeError, ValueError) as exc:
             return _error(400, str(exc), "invalid_request_error")
-        stream = _until_disconnected(request, stream)
+        preview = next((message["content"] for message in reversed(messages)
+                        if message.get("role") == "user"
+                        and isinstance(message.get("content"), str)), "")
+        stream = _until_disconnected(
+            request, monitor.observe(stream, monitor_principal(request), preview, body.max_tokens)
+        )
         completion_id = f"chatcmpl-{uuid.uuid4().hex}"
         created = int(time.time())
         if body.stream:

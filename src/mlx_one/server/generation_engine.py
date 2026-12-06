@@ -521,6 +521,7 @@ class GenerationEngine:
         from mlx_one.engine.batching import ForwardRequest
 
         last_progress_at = -float("inf")
+        last_progress_tokens = 0
         try:
             chunk = next(iterator)
             while True:
@@ -533,8 +534,18 @@ class GenerationEngine:
                 progress = None
                 now = time.perf_counter()
                 if chunk.token_id is not None and now - last_progress_at >= 0.25:
-                    progress = {"generated_tokens": generated, "phase": "generating"}
+                    decode_rate = ((generated - last_progress_tokens) / (now - last_progress_at)
+                                   if last_progress_tokens else None)
+                    progress = {
+                        "generated_tokens": generated,
+                        "phase": "generating",
+                        "decode_tokens_per_second": decode_rate,
+                        "prompt_tokens": prompt_tokens,
+                        "reused_prompt_tokens": len(cached_ids),
+                        "context_used": prompt_tokens + generated,
+                    }
                     last_progress_at = now
+                    last_progress_tokens = generated
                 if harmony is not None:
                     text = harmony.feed(chunk.token_id) if chunk.token_id is not None else ""
                     terminal_id = getattr(chunk, "terminal_token_id", None)
@@ -698,12 +709,15 @@ class GenerationEngine:
         report["metric_definitions"] = METRIC_DEFINITIONS
         report["latest_completed_request"] = self.stats.to_dict()
         report["aggregate_metric_scope"] = "latest_completed_request"
-        report["memory_pressure"] = self._pressure.stats() if self._pressure else None
+        report["memory_pressure"] = self.memory_pressure_stats()
         report["cold_prefix"] = (
             runtime.cold_prefix.stats()
             if runtime is not None and runtime.cold_prefix is not None else None
         )
         return report
+
+    def memory_pressure_stats(self) -> dict[str, Any] | None:
+        return self._pressure.stats() if self._pressure else None
 
     def cache_stats(self) -> dict[str, Any]:
         if self._cache_runtime is None:
