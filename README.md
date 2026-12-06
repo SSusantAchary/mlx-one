@@ -53,17 +53,15 @@ Open the bundled Web UI at `http://127.0.0.1:8888`.
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
+    <td width="33%" align="center" valign="top">
       <a href="docs/assets/mlx-one-terminal-chat.png"><img src="docs/assets/mlx-one-terminal-chat.png" alt="MLX-ONE terminal chat with gray MLX, orange ONE, an LFM2 response, and live timings" width="100%"></a><br>
       <strong>Terminal chat</strong> · <code>mlx-one chat</code>
     </td>
-    <td width="50%" align="center" valign="top">
+    <td width="34%" align="center" valign="top">
       <a href="docs/assets/mlx-one-image-generation.png"><img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="100%"></a><br>
       <strong>Bundled Web UI</strong> · <code>mlx-one serve</code>
     </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
+    <td width="33%" align="center" valign="top">
       <a href="docs/assets/mlx-one-monitor.png"><img src="docs/assets/mlx-one-monitor.png" alt="MLX-ONE terminal monitor during LFM2 generation, with live token progress, Apple M4 GPU and system metrics, and recent requests" width="100%"></a><br>
       <strong>Terminal monitor</strong> · <code>mlx-one monitor</code>
     </td>
