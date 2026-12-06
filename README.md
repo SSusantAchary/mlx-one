@@ -627,6 +627,13 @@ or strict errors. Optimizations remain profile-specific and experimental.
 The 0.1.4 maintenance changes add native sampling improvements and conservative
 full-history decode attention. Sustained long responses still slow down.
 
+### Opt-in C++ acceleration
+
+| Path | Flag | Apple M4 result |
+|---|---|---|
+| Native top-k/top-p sampler | `MLX_ONE_NATIVE_SAMPLER=1` | FP32 top-k sampling took **0.212 ms** versus **13.922 ms** for NumPy. Qwen2.5-0.5B decode rose from **58.74 to 68.05 tok/s** with an identical output hash. [Sampler evidence](docs/mlxboost/native-sampler-results.json) |
+| LFM2 FP16 single-token attention | `MLX_ONE_NATIVE_HYBRID_DECODE=1` | At four slots, LFM2-350M moved from **93.92 to 24.46 ms** per decode step and **30.54 to 61.61 tok/s** against the previous hybrid runner. Full-output parity at four slots and repeatable gains against independent serving remain open. [Hybrid evidence](docs/mlxboost/hybrid-native-decode-results.json) |
+
 ### MLX-Boost Performance Scorecard — experimental
 
 Recorded achievements include the accepted Phase 0 native bridge and offline
