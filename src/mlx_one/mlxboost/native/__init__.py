@@ -8,10 +8,72 @@ from .schemas import NativeConfig, NativeKernelUnavailable
 __all__ = [
     "axpby",
     "experimental_axpby",
+    "sample_token",
     "native_status",
     "NativeConfig",
     "NativeKernelUnavailable",
 ]
+
+_EXTENSION = None
+_EXTENSION_FAILED = False
+
+
+def _extension():
+    """Load once per process; provenance hashing is not a per-token cost."""
+    global _EXTENSION
+    if _EXTENSION is None:
+        from .capabilities import load_extension
+
+        _EXTENSION = load_extension()
+    return _EXTENSION
+
+
+def _extension_or_none():
+    """Return the loaded extension, or None when the opt-in backend is unavailable."""
+    global _EXTENSION_FAILED
+    if _EXTENSION_FAILED:
+        return None
+    try:
+        return _extension()
+    except NativeKernelUnavailable:
+        _EXTENSION_FAILED = True
+        return None
+
+
+def _reset_extension_cache():
+    """Test hook: forget a cached load or failure so availability can be re-probed."""
+    global _EXTENSION, _EXTENSION_FAILED
+    _EXTENSION = None
+    _EXTENSION_FAILED = False
+
+
+def sample_token(probabilities, options, randomizer):
+    """Opt-in native top-k/top-p sampler.
+
+    Returns the selected token ID, or ``None`` when the native backend is
+    unavailable. The uniform draw is taken only after availability is known so
+    a fallback leaves the seeded RNG state untouched.
+    """
+    import sys
+
+    module = _extension_or_none()
+    if module is None:
+        return None
+    top_k = options.top_k or 0
+    if top_k > 0:
+        # The reference path accepts arbitrary Python ints; clamp before the
+        # C++ int conversion so huge values behave like "no truncation".
+        top_k = min(top_k, int(probabilities.shape[-1]))
+    draw = randomizer.random()
+    return int(
+        module.sample_top_k_top_p(
+            probabilities,
+            top_k,
+            options.top_p,
+            draw,
+            sys.version_info >= (3, 12),
+        )
+    )
 
 
 def reference_axpby(x, y, alpha=1.0, beta=1.0, *, stream=None):
@@ -31,9 +93,7 @@ def experimental_axpby(
     """Explicit isolated developer call, always EXPERIMENTAL and inference-only."""
     if enabled is not True:
         raise NativeKernelUnavailable("experimental_opt_in_required")
-    from .capabilities import load_extension
-
-    return load_extension().axpby(
+    return _extension().axpby(
         x, y, alpha, beta, threadgroup_size=threadgroup_size, stream=stream
     )
 

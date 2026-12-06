@@ -34,6 +34,29 @@ def block_repeated_ngrams(history, logits, *, size):
     return result
 
 
+_NATIVE_SAMPLE = None
+_NATIVE_SAMPLE_RESOLVED = False
+
+
+def _native_sampler_enabled() -> bool:
+    """Opt-in switch; the reference NumPy path stays the default."""
+    import os
+
+    return os.environ.get("MLX_ONE_NATIVE_SAMPLER", "0") == "1"
+
+
+def _native_sample():
+    global _NATIVE_SAMPLE, _NATIVE_SAMPLE_RESOLVED
+    if not _NATIVE_SAMPLE_RESOLVED:
+        _NATIVE_SAMPLE_RESOLVED = True
+        try:
+            from mlx_one.mlxboost.native import sample_token
+        except ImportError:
+            sample_token = None
+        _NATIVE_SAMPLE = sample_token
+    return _NATIVE_SAMPLE
+
+
 def select_token(logits: Any, options: TextGenerationOptions, randomizer: random.Random) -> int:
     import mlx.core as mx
 
@@ -43,7 +66,14 @@ def select_token(logits: Any, options: TextGenerationOptions, randomizer: random
     mx.eval(probabilities)
     # NumPy supports the float32 export; BF16 -> FP32 is exact and does not
     # change the probabilities produced by the model's softmax.
-    return _sample_probabilities(probabilities.astype(mx.float32), options, randomizer)
+    values = probabilities.astype(mx.float32)
+    if _native_sampler_enabled():
+        sampler = _native_sample()
+        if sampler is not None:
+            token = sampler(values, options, randomizer)
+            if token is not None:
+                return token
+    return _sample_probabilities(values, options, randomizer)
 
 
 def _sample_probabilities(probabilities, options, randomizer):

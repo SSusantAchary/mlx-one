@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-06",
+  "hardware": "Apple M4, 32 GiB",
+  "python": "3.12.11",
+  "mlx": "0.32.2",
+  "model": "LiquidAI/LFM2-350M",
+  "revision": "f37d3f5c8c5484bc01dad379a595cf4c68c4e70e",
+  "mode": "experimental_hybrid_batch",
+  "opt_in": "MLX_ONE_NATIVE_HYBRID_DECODE=1",
+  "workload": "mixed, 2048 context, client multiplier 2, 128 new tokens, 3 runs, full-output parity",
+  "source_sha256": {
+    "src/mlx_one/engine/hybrid.py": "ad0f3c23677a8b823d35bf496123cc479a016740b21f775cd8f2358ec8736fa6",
+    "src/mlx_one/mlxboost/native/_build/hybrid_decode.cpp": "5fd5b15f8519bd33fa64a9ebf69fc50efcfeb854e5fc16eea5b743e88ccd67d3",
+    "src/mlx_one/mlxboost/native/_build/hybrid_decode.h": "7274b5b6d091e047b22d065fedd150b0157f4ac2096d285d77d0f0488033dc41",
+    "src/mlx_one/mlxboost/native/_build/bindings.cpp": "acdafb76e835589b1ccdcc82dc95db6b379556b0de8af376b001a28633531cbc",
+    "src/mlx_one/mlxboost/native/_build/CMakeLists.txt": "918f6c6ce0f779ef6e6ae9d3ce19126c9111efbbf86cc3cdc9b7070c06b19fb4"
+  },
+  "summary": "The C++ hybrid decode path packs ragged KV rows and dispatches grouped attention through MLX's fused Metal SDPA. At p4 it cut the decode step from 93.92 to 24.46 ms (3.84x) and raised throughput from 30.54 to 61.61 tok/s (2.02x). Attention is now 0.56 ms and the short convolution is 0.21 ms; the remaining 21 ms forward is the model's dense layers.",
+  "results": {
+    "python_path": {
+      "p1": {"tokens_per_second": 20.24, "decode_batch_1_ms": 40.55},
+      "p2": {"tokens_per_second": 23.18, "decode_batch_1_ms": 42.66, "decode_batch_2_ms": 61.41},
+      "p4": {"tokens_per_second": 30.54, "decode_batch_4_ms": 93.92}
+    },
+    "native_path": {
+      "p1": {"tokens_per_second": 48.26, "decode_batch_1_ms": 12.52},
+      "p2": {"tokens_per_second": 55.16, "decode_batch_1_ms": 13.37, "decode_batch_2_ms": 17.81},
+      "p4": {"tokens_per_second": 61.61, "decode_batch_4_ms": 24.46}
+    }
+  },
+  "p4_decode_split_ms": {
+    "duration": 24.46,
+    "forward": 21.15,
+    "attention": 0.56,
+    "conv": 0.21,
+    "validation": 2.05,
+    "commit": 0.39
+  },
+  "parity": {
+    "p1": true,
+    "p2": true,
+    "p4": false,
+    "p4_mismatch": {
+      "request": "2048:mixed:0:request-05",
+      "first_divergence_char": 18,
+      "reference": " PROJECT-00001\\n- **Owner:** OW",
+      "native": " PROJECT-00001\\n\\n- **Owner**: O"
+    },
+    "native_vs_python": "40 teacher-forced decode steps matched exactly; the p4 mismatch is the same float16 drift seen in the Python path, not a native packing error."
+  },
+  "conclusion": "The C++ hybrid decode owns the attention path and is a deliverable under the 50% rule. Attention is no longer the bottleneck: the remaining forward time is the model's dense projections, MLP, and norms. Keep the path opt-in until the p4 float16 drift is addressed.",
+  "next_steps": [
+    "Locate the first divergent operation in the p4 float16 drift before porting more arithmetic.",
+    "Profile the dense projections and MLP, which now dominate the hybrid forward.",
+    "Keep the Llama parity fix as a parallel correctness task."
+  ],
+  "limits": [
+    "Single fanless M4 Air; sequential runs drift thermally.",
+    "The native path is opt-in and only used for width-1 decode on LFM2 full-attention layers.",
+    "The p4 parity failure is a float16 numerical drift, not a packing or dispatch error."
+  ]
+}
