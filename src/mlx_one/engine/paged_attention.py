@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 
@@ -164,6 +165,128 @@ def _merge_pages_kernel():
     )
 
 
+def _tree_sum(values):
+    """Reproduce the serial kernel's ``dot[d] += dot[d + s]`` reduction order."""
+    if len(values) == 1:
+        return values[0]
+    half = len(values) // 2
+    merged = [f"({values[i]} + {values[i + half]})" for i in range(half)]
+    return _tree_sum(merged)
+
+
+def tiled_kernel_source(dim, row_count, segment_count):
+    """Query-tiled prefill with one SIMD group per query.
+
+    Each threadgroup stages one KV token at a time in threadgroup memory and
+    shares it across the query SIMD groups. The online softmax and the value
+    accumulator stay in FP32 registers.
+    """
+    names = ["q", "segment_ids", "positions", "widths", "lengths", "scale"]
+    names.extend(f"table{i}" for i in range(row_count))
+    table = "table0"
+    for i in range(1, row_count):
+        table = f"(row == {i} ? table{i} : {table})"
+    blocks = []
+    for i in range(segment_count):
+        names.extend([f"k{i}", f"v{i}"])
+        k = _read_expression(f"k{i}", None, dim).replace("kh * P", "(slot * HK + kh) * P")
+        v = _read_expression(f"v{i}", None, dim).replace("kh * P", "(slot * HK + kh) * P")
+        tree = _tree_sum([f"prod[{j}]" for j in range(dim // 32)])
+        blocks.append(f"""
+        for (uint page = 0; page < 16; ++page) {{
+            int sid = table[page * 4], slot = table[page * 4 + 1];
+            int start = table[page * 4 + 2], count = table[page * 4 + 3];
+            if (sid != segment_ids[{i}]) continue;
+            for (int t = 0; t < count; ++t) {{
+                int key_pos = start + t;
+                if (key_pos > max_pos || key_pos >= lengths[row]) break;
+                for (uint d = tid; d < D; d += NT) {{
+                    ksmem[d] = {k};
+                    vsmem[d] = {v};
+                }}
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+                if (active && key_pos <= query_pos) {{
+                    float prod[D / 32];
+                    for (uint j = 0; j < D / 32; ++j)
+                        prod[j] = qv[j] * ksmem[lane + j * 32];
+                    float dot = {tree};
+                    dot += simd_shuffle_xor(dot, 16);
+                    dot += simd_shuffle_xor(dot, 8);
+                    dot += simd_shuffle_xor(dot, 4);
+                    dot += simd_shuffle_xor(dot, 2);
+                    dot += simd_shuffle_xor(dot, 1);
+                    float score = dot * scale[0];
+                    float new_m = max(m, score);
+                    float alpha = exp(m - new_m), beta = exp(score - new_m);
+                    for (uint j = 0; j < D / 32; ++j)
+                        acc[j] = acc[j] * alpha + vsmem[lane + j * 32] * beta;
+                    l = l * alpha + beta;
+                    m = new_m;
+                }}
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+            }}
+        }}""")
+    if len(names) > 30:
+        raise ValueError("Metal kernel exceeds its buffer binding limit")
+    source = f"""
+    uint tid = thread_position_in_threadgroup.x;
+    uint lane = tid % 32;
+    uint q_local = tid / 32;
+    uint q_tile = threadgroup_position_in_grid.x;
+    uint group = threadgroup_position_in_grid.y;
+    uint head = group % H;
+    uint row = group / H;
+    uint qi = q_tile * BQ + q_local;
+    uint kh = head / (H / HK);
+    uint NT = 32 * BQ;
+    threadgroup float ksmem[D];
+    threadgroup float vsmem[D];
+    float qv[D / 32];
+    float acc[D / 32];
+    float m = -INFINITY, l = 0.0f;
+    bool active = qi < uint(widths[row]);
+    int query_pos = active ? positions[row * Q + qi] : -1;
+    for (uint j = 0; j < D / 32; ++j) {{
+        qv[j] = active ? float(q[((row * H + head) * Q + qi) * D + lane + j * 32]) : 0.0f;
+        acc[j] = 0.0f;
+    }}
+    int max_pos = -1;
+    uint end = min((q_tile + 1) * BQ, uint(widths[row]));
+    for (uint i = q_tile * BQ; i < end; ++i)
+        max_pos = max(max_pos, positions[row * Q + i]);
+    auto table = {table};
+""" + "\n".join(blocks) + """
+    if (qi < Q) {
+        uint base = ((row * H + head) * Q + qi) * (D + 2);
+        if (active) {
+            for (uint j = 0; j < D / 32; ++j)
+                out[base + lane + j * 32] = acc[j];
+            if (lane == 0) { out[base + D] = m; out[base + D + 1] = l; }
+        } else {
+            for (uint j = 0; j < D / 32; ++j)
+                out[base + lane + j * 32] = 0.0f;
+            if (lane == 0) { out[base + D] = -INFINITY; out[base + D + 1] = 0.0f; }
+        }
+    }
+"""
+    return names, source
+
+
+@lru_cache(maxsize=64)
+def _tiled_kernel(dim, rows, segments):
+    import mlx.core as mx
+
+    names, source = tiled_kernel_source(dim, rows, segments)
+    return mx.fast.metal_kernel(
+        name=f"arena_attention_tiled_{dim}_{rows}_{segments}",
+        input_names=names, output_names=["out"], source=source,
+        ensure_row_contiguous=True)
+
+
+def _tiled_prefill_enabled():
+    return os.environ.get("MLX_ONE_PAGED_TILED_PREFILL") == "1"
+
+
 def paged_attention(queries, rows, positions, widths, *, scale):
     import mlx.core as mx
 
@@ -198,6 +321,9 @@ def paged_attention(queries, rows, positions, widths, *, scale):
                     or layout.quantization_bits not in {None, cache.bits}):
                 raise ModelCapabilityUnsupported("unsupported arena page layout")
     parallel_pages = batch == length == 1 and dim in (64, 128) and rows[0].bits is None
+    tiled_prefill = (_tiled_prefill_enabled() and length > 1 and dim in (64, 128, 256)
+                     and queries.dtype == mx.float16
+                     and all(row.dtype == "float16" and row.bits is None for row in rows))
     accum = maximum = normalizer = None
     pos, real_widths = mx.array(positions), mx.array(widths)
     lengths = mx.array([c.offset for c in rows])
@@ -236,15 +362,29 @@ def paged_attention(queries, rows, positions, widths, *, scale):
                 if any((s.layout.head_dim, s.layout.num_kv_heads, s.layout.page_tokens)
                        != (dim, layout.num_kv_heads, rows[0].block_tokens) for s in segments):
                     raise ModelCapabilityUnsupported("incompatible arena segment layouts")
-                template = [("B", batch), ("H", heads), ("HK", layout.num_kv_heads),
-                            ("Q", length), ("D", dim), ("P", rows[0].block_tokens), ("W", warp)]
                 output_shape = (batch, heads, length, dim + 2)
-                partial = _kernel(formats, dim, batch, parallel_pages=parallel_pages)(
-                    inputs=inputs, template=template,
-                    grid=(warp, batch * heads * length, pages if parallel_pages else 1),
-                    threadgroup=(warp, 1, 1),
-                    output_shapes=[(pages, *output_shape) if parallel_pages else output_shape],
-                    output_dtypes=[mx.float32])[0]
+                if tiled_prefill:
+                    bq = 4
+                    partial = _tiled_kernel(dim, batch, len(formats))(
+                        inputs=inputs,
+                        template=[("H", heads), ("HK", layout.num_kv_heads), ("Q", length),
+                                  ("D", dim), ("P", rows[0].block_tokens),
+                                  ("BQ", bq)],
+                        grid=(32 * bq * ((length + bq - 1) // bq), batch * heads, 1),
+                        threadgroup=(32 * bq, 1, 1),
+                        output_shapes=[output_shape], output_dtypes=[mx.float32])[0]
+                else:
+                    template = [("B", batch), ("H", heads), ("HK", layout.num_kv_heads),
+                                ("Q", length), ("D", dim), ("P", rows[0].block_tokens),
+                                ("W", warp)]
+                    kernel = (_kernel(formats, dim, batch, parallel_pages=True)
+                              if parallel_pages else _kernel(formats, dim, batch))
+                    partial = kernel(
+                        inputs=inputs, template=template,
+                        grid=(warp, batch * heads * length, pages if parallel_pages else 1),
+                        threadgroup=(warp, 1, 1),
+                        output_shapes=[(pages, *output_shape) if parallel_pages else output_shape],
+                        output_dtypes=[mx.float32])[0]
                 if parallel_pages and len(partitions) == 1 and len(ids) <= group_size:
                     result = _merge_pages_kernel()(
                         inputs=[partial[:, 0, :, 0]],

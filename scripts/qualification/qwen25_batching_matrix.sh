@@ -24,6 +24,8 @@ MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-128}"
 RUNS="${RUNS:-3}"
 TTFT_BUDGET_MS="${TTFT_BUDGET_MS:-12000}"
 DECODE_GAP_BUDGET_MS="${DECODE_GAP_BUDGET_MS:-200}"
+# 0 compares the full greedy output instead of a prefix.
+PARITY_PREFIX_CHARS="${PARITY_PREFIX_CHARS:-32}"
 PARALLELS="${PARALLELS:-1 2 4}"
 # Two clients per slot forces queuing so the actor actually batches decode steps;
 # with one client per slot the staggered mixed workload never overlaps.
@@ -136,6 +138,7 @@ run_workload() {
       --decode-gap-budget-ms "$DECODE_GAP_BUDGET_MS" \
       --reference "$reference" \
       --parity-reference "$parity" \
+      --parity-prefix-chars "$PARITY_PREFIX_CHARS" \
       --gate \
       --output "$target"
     stop_server
