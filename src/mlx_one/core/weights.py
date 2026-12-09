@@ -17,13 +17,15 @@ class WeightContract:
     optional: frozenset[str] = field(default_factory=frozenset)
     ignored_suffixes: tuple[str, ...] = ()
 
-    def validate(self, weights: Mapping[str, Any]) -> None:
+    def validate(self, weights: Mapping[str, Any], *, skip_experts: bool = False) -> None:
         filtered = {
             name: value
             for name, value in weights.items()
             if not any(name.endswith(suffix) for suffix in self.ignored_suffixes)
         }
         required = set(self.expected) - set(self.optional)
+        if skip_experts:
+            required = {name for name in required if ".mlp.experts." not in name}
         missing = sorted(required - set(filtered))
         unexpected = sorted(set(filtered) - set(self.expected))
         mismatched = sorted(

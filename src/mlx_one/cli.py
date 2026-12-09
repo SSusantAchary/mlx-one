@@ -558,6 +558,10 @@ def generate_command(
               help="Opt-in GPT-OSS-20B MXFP4/Q4 prefill sorting on M4 32 GB; requires mlxboost_b1.")
 @click.option("--mlxboost-gptoss-mlx-lm/--no-mlxboost-gptoss-mlx-lm", default=False,
               help="Pinned MLX-LM GPT-OSS MoE/prefill experiment; requires mlxboost_b1.")
+@click.option("--mlxboost-gptoss-expert-streaming-budget-mib",
+              type=click.IntRange(min=0), default=0,
+              help="Experimental GPT-OSS-20B MXFP4 expert streaming from SSD with this "
+                   "byte budget in MiB; 0 disables.")
 @click.option(
     "--execution-dtype", type=click.Choice(["float32", "float16", "bfloat16"]), default=None
 )
@@ -647,6 +651,7 @@ def serve_command(
     mlxboost_fast_decode: bool,
     mlxboost_gptoss_prefill_sort: bool,
     mlxboost_gptoss_mlx_lm: bool,
+    mlxboost_gptoss_expert_streaming_budget_mib: int,
     execution_dtype: str | None,
     max_prefill_tokens: int,
     admission_policy: str,
@@ -676,6 +681,12 @@ def serve_command(
     """Load one native model, then run the local mlx-one server."""
 
     try:
+        if mlxboost_gptoss_expert_streaming_budget_mib > 0 and (
+            mlxboost_gptoss_prefill_sort or mlxboost_gptoss_mlx_lm
+        ):
+            raise ValueError(
+                "expert streaming cannot be combined with GPT-OSS prefill sort or MLX-LM MoE"
+            )
         import uvicorn
 
         from mlx_one.server.runtime_logging import configure_runtime_logging, event
@@ -801,6 +812,10 @@ def serve_command(
                     offline=offline,
                     cache_dir=cache_dir,
                     tokenizer_source=tokenizer_source,
+                    expert_streaming_budget_bytes=(
+                        mlxboost_gptoss_expert_streaming_budget_mib * 1024**2
+                        if mlxboost_gptoss_expert_streaming_budget_mib > 0 else None
+                    ),
                     **({"retrieval_task": retrieval_task} if retrieval_task else {}),
                 )
             )
@@ -812,6 +827,8 @@ def serve_command(
             ):
                 raise ValueError(
                     "classification requires native FP32 with no generation optimization")
+            if mlxboost_gptoss_expert_streaming_budget_mib > 0 and bundle.architecture != "gpt_oss":
+                raise ValueError("expert streaming requires a GPT-OSS checkpoint")
             transcription_service = None
             if transcription_model is not None:
                 from mlx_one.server.transcription import NativeTranscriptionService

@@ -58,6 +58,7 @@ class ModelManager:
         checkpoint_path: str | Path | None = None,
         expected_files: dict[str, str] | None = None,
         retrieval_task: str | None = None,
+        expert_streaming_budget_bytes: int | None = None,
     ) -> LoadedTextModel:
         with self._lock:
             if self._bundle is not None or self._unloading:
@@ -70,6 +71,10 @@ class ModelManager:
                 identity_options["checkpoint_path"] = checkpoint_path
             if expected_files is not None:
                 identity_options["expected_files"] = expected_files
+            if expert_streaming_budget_bytes is not None:
+                identity_options["expert_streaming_budget_bytes"] = (
+                    expert_streaming_budget_bytes
+                )
             self._bundle_lease = self._pool.acquire(self._bundle_key, lambda: _load_serving_model(
                 model_id,
                 revision=revision,
