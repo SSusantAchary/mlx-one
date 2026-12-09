@@ -44,19 +44,26 @@ mlx-one chat LiquidAI/LFM2-350M
 
 # Start the Web UI and OpenAI-compatible API in another terminal
 mlx-one serve LiquidAI/LFM2-350M --alias lfm2-local --port 8888
+
+# Monitor the running server from a third terminal
+mlx-one monitor --url http://127.0.0.1:8888
 ```
 
 Open the bundled Web UI at `http://127.0.0.1:8888`.
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
+    <td width="33%" align="center" valign="top">
       <a href="docs/assets/mlx-one-terminal-chat.png"><img src="docs/assets/mlx-one-terminal-chat.png" alt="MLX-ONE terminal chat with gray MLX, orange ONE, an LFM2 response, and live timings" width="100%"></a><br>
       <strong>Terminal chat</strong> · <code>mlx-one chat</code>
     </td>
-    <td width="50%" align="center" valign="top">
+    <td width="34%" align="center" valign="top">
       <a href="docs/assets/mlx-one-image-generation.png"><img src="docs/assets/mlx-one-image-generation.png" alt="MLX-One Create Image mode showing a laptop with a miniature mountain village on its screen" width="100%"></a><br>
       <strong>Bundled Web UI</strong> · <code>mlx-one serve</code>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/assets/mlx-one-monitor.png"><img src="docs/assets/mlx-one-monitor.png" alt="MLX-ONE terminal monitor during LFM2 generation, with live token progress, Apple M4 GPU and system metrics, and recent requests" width="100%"></a><br>
+      <strong>Terminal monitor</strong> · <code>mlx-one monitor</code>
     </td>
   </tr>
 </table>
@@ -331,6 +338,48 @@ mlx-one serve LiquidAI/LFM2-350M --inference-mode reference_dense \
 Open `http://127.0.0.1:8888` for the bundled chat UI. The same process exposes
 OpenAI-compatible endpoints at `/v1`.
 
+### Monitor a server from the terminal
+
+Keep the MLX-One server running and open the read-only monitor in a second
+terminal. An **OFFLINE** screen means the monitor could not connect to the
+displayed address. It retries automatically when the server starts. If your
+server uses a different port, pass its URL with `--url`.
+
+```bash
+mlx-one monitor
+mlx-one monitor --url http://127.0.0.1:8888 --once
+```
+
+The overview shows worker activity above two rows of bordered metric cards.
+During text generation, the top bar shows output tokens against the request's
+token budget, and Speed and Context fill update as tokens arrive.
+Below the cards, context and prompt reuse gauges sit beside recent chat and
+text completion requests. Orange bars show measured values and grey tracks
+show the remaining capacity. The dashboard shows `—` when the server has no
+reading. On macOS, the graphics driver supplies the GPU name, core count,
+utilization, and GPU allocated shared memory. **Unified VRAM** can fall back to
+the MLX process's usage and budget. GPU temperature shows the hottest readable
+GPU sensor. **Power** reports GPU power from IOReport, and **Memory BW** shows
+the GPU's unified-memory bandwidth when available. **Server CPU** measures the
+MLX-One process's share of host CPU capacity. **Disk Read** shows host block-device
+throughput in MB/s, and **System RAM** shows active, wired, and compressed physical
+memory against installed RAM.
+
+Use a terminal of at least 80×24. Press **1–3** or **←/→** to switch views,
+**↑/↓** to scroll requests or browse the timeline, and **Space** to freeze the
+display while sampling continues. Press **B** to pin the selected sample as a
+baseline, **S** to save a telemetry capture, or **Q** to detach. Polling defaults
+to one second and accepts `--interval 0.5` for faster updates.
+
+```bash
+mlx-one monitor --replay saved-capture.json
+mlx-one monitor --baseline saved-capture.json
+```
+
+For an authenticated server, set `MLX_ONE_API_KEY` in the monitor's environment.
+Prompt previews are scoped to that key. Open servers show prompt token counts.
+Captures and `--once` JSON omit prompt previews.
+
 <!-- model-performance-summary:start -->
 ## Model Performance
 
@@ -577,6 +626,13 @@ or strict errors. Optimizations remain profile-specific and experimental.
 
 The 0.1.4 maintenance changes add native sampling improvements and conservative
 full-history decode attention. Sustained long responses still slow down.
+
+### Opt-in C++ acceleration
+
+| Path | Flag | Apple M4 result |
+|---|---|---|
+| Native top-k/top-p sampler | `MLX_ONE_NATIVE_SAMPLER=1` | FP32 top-k sampling took **0.212 ms** versus **13.922 ms** for NumPy. Qwen2.5-0.5B decode rose from **58.74 to 68.05 tok/s** with an identical output hash. [Sampler evidence](docs/mlxboost/native-sampler-results.json) |
+| LFM2 FP16 single-token attention | `MLX_ONE_NATIVE_HYBRID_DECODE=1` | At four slots, LFM2-350M moved from **93.92 to 24.46 ms** per decode step and **30.54 to 61.61 tok/s** against the previous hybrid runner. Full-output parity at four slots and repeatable gains against independent serving remain open. [Hybrid evidence](docs/mlxboost/hybrid-native-decode-results.json) |
 
 ### MLX-Boost Performance Scorecard — experimental
 

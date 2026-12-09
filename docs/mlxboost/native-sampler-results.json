@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-05",
+  "hardware": "Apple M4, 32 GiB",
+  "python": "3.12.11",
+  "mlx": "0.32.2",
+  "sampler": "mlxboost.native.sample_top_k_top_p",
+  "opt_in": "MLX_ONE_NATIVE_SAMPLER=1",
+  "reference": "NumPy stable argsort + float64 cumsum + Python sum (current default)",
+  "source_sha256": {
+    "src/mlx_one/text/sampling.py": "234c5959055edb1978a8191060d37bd709ae0bc47c169c10273e7bfae05f4637",
+    "src/mlx_one/text/detokenize.py": "852d7f02fd5284f4380ef6b7fe1cabe6e56638b7707b925a129412d0aa794947",
+    "src/mlx_one/text/generation.py": "e4663632543cf565e738ba90ac0c9bea4d4d6e87af23f09040b5c794070c127c",
+    "src/mlx_one/text/tokenizers.py": "df43018ba780c82a1c345cc45b017b71dda75fec169154434923e6cea5616954",
+    "src/mlx_one/mlxboost/native/_build/sampling.cpp": "118247db892ca1cda9dd3eed7ea4f81ad0a8c441bdc7201d3ce3f17cd5645357",
+    "src/mlx_one/mlxboost/native/_build/sampling.h": "4f2f27175b76820bdf26333f896bb8c40475ffcdffd3f8e08e7d29bff968295c",
+    "src/mlx_one/mlxboost/native/__init__.py": "59418fddeef370bf88ce0d9aca3487a26332e9ae66deeabfadc1c04e1948aa95"
+  },
+  "microbenchmark": {
+    "vocab": 201088,
+    "top_k": 40,
+    "top_p": 0.9,
+    "trials": 500,
+    "warmup": 50,
+    "bf16_fixture": "real MLX BF16 softmax output exported to FP32; low 16 mantissa bits are zero",
+    "cases": {
+      "fp32_top_k": {
+        "reference": {"mean_ms": 13.922, "p95_ms": 14.234, "tokens_per_second": 71.83},
+        "native": {"mean_ms": 0.212, "p95_ms": 0.222, "tokens_per_second": 4713.22},
+        "speedup": 65.62
+      },
+      "fp32_full_sort": {
+        "reference": {"mean_ms": 18.239, "p95_ms": 19.769, "tokens_per_second": 54.83},
+        "native": {"mean_ms": 12.902, "p95_ms": 13.475, "tokens_per_second": 77.50},
+        "speedup": 1.41
+      },
+      "bf16_top_k": {
+        "reference": {"mean_ms": 1.294, "p95_ms": 1.538, "tokens_per_second": 772.80},
+        "native": {"mean_ms": 0.292, "p95_ms": 0.412, "tokens_per_second": 3424.66},
+        "speedup": 4.42
+      },
+      "bf16_full_sort": {
+        "reference": {"mean_ms": 5.829, "p95_ms": 6.687, "tokens_per_second": 171.56},
+        "native": {"mean_ms": 0.792, "p95_ms": 0.889, "tokens_per_second": 1262.63},
+        "speedup": 7.36
+      }
+    },
+    "select_token_including_softmax": {
+      "reference": {"mean_ms": 14.910, "p95_ms": 15.390, "tokens_per_second": 67.07},
+      "native": {"mean_ms": 0.481, "p95_ms": 0.571, "tokens_per_second": 2080.75},
+      "speedup": 31.02
+    }
+  },
+  "end_to_end": {
+    "model": "Qwen2.5-0.5B (bf16, local HF snapshot)",
+    "prompt": "Write a Python function that checks whether a number is prime, then explain how it works.",
+    "max_tokens": 64,
+    "temperature": 0.7,
+    "top_k": 40,
+    "top_p": 0.9,
+    "seed": 0,
+    "runs": 5,
+    "reference": {"decode_tokens_per_second": 58.74, "mean_inter_token_ms": 17.02, "p95_inter_token_ms": 20.47},
+    "native": {"decode_tokens_per_second": 68.05, "mean_inter_token_ms": 14.69, "p95_inter_token_ms": 16.89},
+    "speedup": 1.16,
+    "speedup_range_across_runs": [1.12, 1.22],
+    "identical_output_sha256_prefix": "277c294ec47817b4"
+  },
+  "decode_profile": {
+    "model": "Qwen2.5-0.5B",
+    "tokens": 32,
+    "sampler": "native",
+    "python_function_calls": 53140,
+    "python_calls_per_token": 1660,
+    "gpu_sync_ms_per_token": 12.6,
+    "native_sampler_ms_per_token": 0.75,
+    "forward_graph_construction_ms_per_token": 1.0,
+    "kv_update_ms_per_token": 0.22,
+    "conclusion": "GPU forward synchronization dominates decode. A fused forward+KV+selection native call would require porting the model forward and would only remove about 1 ms/token of Python graph construction, so the sampler and detokenization are the high-value CPU-side wins."
+  },
+  "detokenization": {
+    "change": "IncrementalDetokenizer uses tokenizers.decoders.DecodeStream for Hugging Face tokenizers, which preserves Metaspace spacing and multi-byte boundaries across token steps. Tokenizers without a native stream fall back to full-sequence decoding. One full decode at final verifies the stream and flushes buffered text.",
+    "tests": "tests/test_incremental_detokenization.py (in-memory Metaspace spacing regression with no checkpoint download, byte-level fallback, special tokens, harmony fallback, real Qwen tokenizer)",
+    "harmony": "GPT-OSS harmony output keeps the full-sequence reference path."
+  },
+  "validation": {
+    "sampler_and_detokenizer_tests": 86,
+    "seeded_parity_seeds_per_case": 20,
+    "seeded_parity_cases": ["fp32_top_k", "fp32_full_sort", "bf16_top_k", "bf16_full_sort"],
+    "parity_mismatches": 0,
+    "end_to_end_output_hashes_match": true,
+    "huge_top_k_clamped": "top_k=2**31 matches the reference path"
+  },
+  "limits": [
+    "Microbenchmark uses synthetic FP32 and real MLX BF16 softmax probabilities, not model logits.",
+    "End-to-end uses Qwen2.5-0.5B, not the GPT-OSS 20B workload from the earlier sampler evidence.",
+    "FP32 full-sort is only about 1.4x faster because the reference NumPy sort is already vectorized; BF16 full-sort uses a native counting sort and is about 7x faster.",
+    "Sequential before/after runs with no randomized thermal crossover.",
+    "The native path requires the pinned MLX 0.32.2 build and falls back to the reference path when unavailable."
+  ]
+}

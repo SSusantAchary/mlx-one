@@ -1,0 +1,441 @@
+{
+  "date": "2026-12-06",
+  "hardware": "Apple M4, 32 GiB",
+  "python": "3.12.11",
+  "mlx": "0.32.2",
+  "model": "Qwen/Qwen2.5-0.5B",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "execution_dtype": "float16",
+  "cache_type": "f16",
+  "page_tokens": 32,
+  "prefix_cache_mib": 0,
+  "parity_prefix_chars": 0,
+  "workload": "independent",
+  "max_new_tokens": 32,
+  "runs": 3,
+  "kernel": {
+    "flag": "MLX_ONE_PAGED_TILED_PREFILL=1",
+    "query_tile": 4,
+    "kv_tile": 1,
+    "threadgroup": "32 * query_tile threads",
+    "reduction": "manual simd_shuffle_xor tree (16,8,4,2,1) matching serial dot[d] += dot[d+s]",
+    "parity": "Bitwise equality to serial in the finite-input FP16 fixtures for head dims 64, 128, and 256.",
+    "fallback": "The existing dispatch serves calls outside FP16 multi-token prefill with unquantized FP16 KV on every row.",
+    "scratch_bytes_per_threadgroup_max": 2048,
+    "scratch_formula": "2 * head_dim * sizeof(float) bytes, staging one KV token per threadgroup.",
+    "source_sha256": "23c09083d3c4511cd970e19af69457d91b5945308d2eda14cc913564cece4124"
+  },
+  "microbenchmark": [
+    {
+      "context": 512,
+      "parallel": 1,
+      "serial_median_ms": 9.038,
+      "tiled_median_ms": 4.822,
+      "speedup": 1.874,
+      "serial_peak_bytes": 7703060,
+      "tiled_peak_bytes": 7703060,
+      "checksum_equal": true,
+      "serial_samples_ms": [
+        9.512,
+        9.725,
+        9.038,
+        8.979,
+        8.999
+      ],
+      "tiled_samples_ms": [
+        4.959,
+        4.277,
+        4.64,
+        4.822,
+        4.977
+      ]
+    },
+    {
+      "context": 512,
+      "parallel": 2,
+      "serial_median_ms": 16.759,
+      "tiled_median_ms": 5.667,
+      "speedup": 2.957,
+      "serial_peak_bytes": 15389472,
+      "tiled_peak_bytes": 15389472,
+      "checksum_equal": true,
+      "serial_samples_ms": [
+        16.759,
+        17.088,
+        16.698,
+        16.696,
+        16.776
+      ],
+      "tiled_samples_ms": [
+        6.912,
+        6.544,
+        5.667,
+        5.467,
+        5.219
+      ]
+    },
+    {
+      "context": 2048,
+      "parallel": 1,
+      "serial_median_ms": 131.517,
+      "tiled_median_ms": 37.494,
+      "speedup": 3.508,
+      "serial_peak_bytes": 42788144,
+      "tiled_peak_bytes": 42788144,
+      "checksum_equal": true,
+      "serial_samples_ms": [
+        131.646,
+        131.104,
+        131.184,
+        131.517,
+        132.636
+      ],
+      "tiled_samples_ms": [
+        37.491,
+        37.494,
+        37.36,
+        37.645,
+        37.579
+      ]
+    },
+    {
+      "context": 2048,
+      "parallel": 2,
+      "serial_median_ms": 260.904,
+      "tiled_median_ms": 75.98,
+      "speedup": 3.434,
+      "serial_peak_bytes": 92784932,
+      "tiled_peak_bytes": 85576000,
+      "checksum_equal": true,
+      "serial_samples_ms": [
+        260.503,
+        260.312,
+        261.046,
+        260.904,
+        262.047
+      ],
+      "tiled_samples_ms": [
+        75.866,
+        75.407,
+        76.616,
+        75.98,
+        76.153
+      ]
+    }
+  ],
+  "full_model": [
+    {
+      "parallel": 1,
+      "context": 512,
+      "baseline": {
+        "ttft_p50_ms": 3786.8,
+        "ttft_p95_ms": 5903.6,
+        "prefill_ms": 2643.8,
+        "attention_ms": 1685.3,
+        "tokens_per_second": 6.7,
+        "transient_peak_bytes": 483852288,
+        "ttft_samples_ms": [
+          3421.3,
+          3786.8,
+          3829.1
+        ],
+        "attention_samples_ms": [
+          1567.0,
+          1685.3,
+          1729.8
+        ]
+      },
+      "tiled": {
+        "ttft_p50_ms": 3381.3,
+        "ttft_p95_ms": 5299.8,
+        "prefill_ms": 2159.9,
+        "attention_ms": 1262.0,
+        "tokens_per_second": 7.28,
+        "transient_peak_bytes": 483852288,
+        "ttft_samples_ms": [
+          3381.3,
+          3462.6,
+          3363.0
+        ],
+        "attention_samples_ms": [
+          1273.0,
+          1262.0,
+          1204.6
+        ]
+      },
+      "ttft_improvement_pct": 10.7,
+      "prefill_improvement_pct": 18.3,
+      "attention_improvement_pct": 25.1,
+      "identical_responses": 6,
+      "response_count": 6,
+      "gate": {
+        "checks": {
+          "actual_batched_decode": false,
+          "dynamic_membership": true,
+          "fairness": true,
+          "latency_budget": true,
+          "no_failures": true,
+          "parity": false,
+          "repeatable_throughput_improvement": false
+        },
+        "context_tokens": 512,
+        "parallel": 1,
+        "qualification_promoted": false,
+        "status": "failed",
+        "workload": "independent"
+      }
+    },
+    {
+      "parallel": 1,
+      "context": 2048,
+      "baseline": {
+        "ttft_p50_ms": 11711.4,
+        "ttft_p95_ms": 16464.9,
+        "prefill_ms": 12700.6,
+        "attention_ms": 8485.2,
+        "tokens_per_second": 3.02,
+        "transient_peak_bytes": 527892480,
+        "ttft_samples_ms": [
+          11902.0,
+          11710.8,
+          11711.4
+        ],
+        "attention_samples_ms": [
+          8629.9,
+          8485.2,
+          8483.1
+        ]
+      },
+      "tiled": {
+        "ttft_p50_ms": 8612.3,
+        "ttft_p95_ms": 12315.3,
+        "prefill_ms": 8802.7,
+        "attention_ms": 4692.6,
+        "tokens_per_second": 3.83,
+        "transient_peak_bytes": 527892480,
+        "ttft_samples_ms": [
+          8612.3,
+          8768.7,
+          8553.2
+        ],
+        "attention_samples_ms": [
+          4692.6,
+          4696.0,
+          4686.4
+        ]
+      },
+      "ttft_improvement_pct": 26.5,
+      "prefill_improvement_pct": 30.7,
+      "attention_improvement_pct": 44.7,
+      "identical_responses": 6,
+      "response_count": 6,
+      "gate": {
+        "checks": {
+          "actual_batched_decode": false,
+          "dynamic_membership": true,
+          "fairness": true,
+          "latency_budget": false,
+          "no_failures": true,
+          "parity": true,
+          "repeatable_throughput_improvement": false
+        },
+        "context_tokens": 2048,
+        "parallel": 1,
+        "qualification_promoted": false,
+        "status": "failed",
+        "workload": "independent"
+      }
+    },
+    {
+      "parallel": 2,
+      "context": 512,
+      "baseline": {
+        "ttft_p50_ms": 7879.0,
+        "ttft_p95_ms": 13161.6,
+        "prefill_ms": 5049.3,
+        "attention_ms": 7302.6,
+        "tokens_per_second": 6.11,
+        "transient_peak_bytes": 997064704,
+        "ttft_samples_ms": [
+          7782.7,
+          7930.8,
+          7879.0
+        ],
+        "attention_samples_ms": [
+          7238.3,
+          7393.3,
+          7302.6
+        ]
+      },
+      "tiled": {
+        "ttft_p50_ms": 7326.1,
+        "ttft_p95_ms": 12401.9,
+        "prefill_ms": 4674.3,
+        "attention_ms": 6694.5,
+        "tokens_per_second": 6.5,
+        "transient_peak_bytes": 997064704,
+        "ttft_samples_ms": [
+          8181.5,
+          7112.6,
+          7326.1
+        ],
+        "attention_samples_ms": [
+          7087.1,
+          6633.3,
+          6694.5
+        ]
+      },
+      "ttft_improvement_pct": 7.0,
+      "prefill_improvement_pct": 7.4,
+      "attention_improvement_pct": 8.3,
+      "identical_responses": 12,
+      "response_count": 12,
+      "gate": {
+        "checks": {
+          "actual_batched_decode": true,
+          "dynamic_membership": true,
+          "fairness": false,
+          "latency_budget": false,
+          "no_failures": true,
+          "parity": true,
+          "repeatable_throughput_improvement": false
+        },
+        "context_tokens": 512,
+        "parallel": 2,
+        "qualification_promoted": false,
+        "status": "failed",
+        "workload": "independent"
+      }
+    },
+    {
+      "parallel": 2,
+      "context": 2048,
+      "baseline": {
+        "ttft_p50_ms": 27266.9,
+        "ttft_p95_ms": 42223.1,
+        "prefill_ms": 24505.1,
+        "attention_ms": 33446.3,
+        "tokens_per_second": 2.15,
+        "transient_peak_bytes": 1085145088,
+        "ttft_samples_ms": [
+          27825.6,
+          27020.8,
+          27266.9
+        ],
+        "attention_samples_ms": [
+          33969.0,
+          33446.3,
+          33115.7
+        ]
+      },
+      "tiled": {
+        "ttft_p50_ms": 21595.0,
+        "ttft_p95_ms": 34362.3,
+        "prefill_ms": 17338.6,
+        "attention_ms": 26223.2,
+        "tokens_per_second": 2.51,
+        "transient_peak_bytes": 1085145088,
+        "ttft_samples_ms": [
+          23121.4,
+          21595.0,
+          21331.3
+        ],
+        "attention_samples_ms": [
+          27315.3,
+          26223.2,
+          26107.2
+        ]
+      },
+      "ttft_improvement_pct": 20.8,
+      "prefill_improvement_pct": 29.2,
+      "attention_improvement_pct": 21.6,
+      "identical_responses": 12,
+      "response_count": 12,
+      "gate": {
+        "checks": {
+          "actual_batched_decode": true,
+          "dynamic_membership": true,
+          "fairness": false,
+          "latency_budget": false,
+          "no_failures": true,
+          "parity": true,
+          "repeatable_throughput_improvement": false
+        },
+        "context_tokens": 2048,
+        "parallel": 2,
+        "qualification_promoted": false,
+        "status": "failed",
+        "workload": "independent"
+      }
+    }
+  ],
+  "tests": {
+    "focused": "128 passed, 4 deselected across tiled prefill, paged hybrid, and native paged architecture tests.",
+    "deselected": "Four earlier native actor timeout cases. A representative case timed out on the parent commit and the branch with tiled prefill off.",
+    "metal_paged_decode": "tests/test_metal_remaining.py -k paged: 2 passed",
+    "qualification_harness": "Target invocation uses 32 characters when unset and full output when explicitly set to 0.",
+    "lint": "Ruff and git diff --check passed."
+  },
+  "conclusion": "The corrected opt-in FP16 tiled prefill path passes focused tests and accelerates synchronized paged_attention dispatch in the synthetic benchmark. A post-review run matched all 36 original serial greedy responses. Gate C remains unqualified.",
+  "blockers": [
+    "The p1 baseline has no batched decode. Its repeatable throughput check fails at both contexts, and its latency check fails at 2048.",
+    "The 512 p1 parity check against reference_dense fails for serial and tiled. The two paged paths match each other on the original runs.",
+    "At p2 the saved Gate C results fail fairness, latency, and repeatable throughput at both contexts."
+  ],
+  "review_date": "2026-12-08",
+  "microbenchmark_evidence": {
+    "raw_receipt": "local/paged-tiled-precommit-microbenchmark.json",
+    "timing_kind": "Synchronized paged_attention wall time including page preparation and merge.",
+    "peak_memory_kind": "Peak MLX allocation in the synthetic benchmark process."
+  },
+  "full_model_evidence": {
+    "revision": "Original measurements before review fixes.",
+    "raw_receipts": [
+      "local/qual-baseline/target-p{1,2}.json",
+      "local/qual-tiled/target-p{1,2}.json"
+    ],
+    "attention_ms": "Median of each run's sum of synchronized attention dispatch wall time, including prefill and decode.",
+    "transient_peak_bytes": "Largest recorded prefill transient reservation."
+  },
+  "post_review_output_check": {
+    "baseline_receipts": "local/qual-baseline/target-p{1,2}.json",
+    "tiled_receipts": "local/qual-tiled-precommit-bounded/target-p{1,2}.json",
+    "server_options": [
+      "--no-warmup",
+      "--no-memory-pressure",
+      "--kv-cache-budget-mib",
+      "2048"
+    ],
+    "reason": "The default server failed cache admission during warmup on this host.",
+    "comparison": "Complete greedy responses matched by context length, run, and request ID.",
+    "identical_responses": 36,
+    "response_count": 36,
+    "cases": [
+      {
+        "parallel": 1,
+        "context": 512,
+        "identical_responses": 6,
+        "response_count": 6
+      },
+      {
+        "parallel": 1,
+        "context": 2048,
+        "identical_responses": 6,
+        "response_count": 6
+      },
+      {
+        "parallel": 2,
+        "context": 512,
+        "identical_responses": 12,
+        "response_count": 12
+      },
+      {
+        "parallel": 2,
+        "context": 2048,
+        "identical_responses": 12,
+        "response_count": 12
+      }
+    ],
+    "scope": "Output parity against the original serial receipts. Server settings differ from the original qualification."
+  }
+}

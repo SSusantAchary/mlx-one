@@ -5,7 +5,9 @@
 #include <nanobind/stl/shared_ptr.h>
 #include "axpby.h"
 #include "gemv.h"
+#include "hybrid_decode.h"
 #include "reader.h"
+#include "sampling.h"
 #include "build_identity.h"
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -30,6 +32,11 @@ NB_MODULE(_ext, m) {
         "trace"_a = nb::none());
   m.def("gemv_max_threads", &mlxboost::gemv_max_threads, "dtype"_a, "bits"_a,
         "group_size"_a, nb::kw_only(), "stream"_a = nb::none());
+  m.def("sample_top_k_top_p", &mlxboost::sample_top_k_top_p,
+        "probabilities"_a, "top_k"_a, "top_p"_a, "u"_a, "neumaier"_a = true);
+  m.def("hybrid_decode_attention", &mlxboost::hybrid_decode_attention,
+        "queries"_a, "keys"_a, "values"_a, "key_history"_a, "value_history"_a,
+        "offsets"_a, "scale"_a);
   m.def("read_batch", [](const std::vector<int>& fds,
                          const std::vector<uint64_t>& offsets,
                          const std::vector<uint64_t>& nbytes,
