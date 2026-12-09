@@ -1,0 +1,14 @@
+{
+  "client_isolation_reuse": 0,
+  "model": "Qwen/Qwen2.5-0.5B",
+  "passed": true,
+  "restart_hits": 1,
+  "restart_misses": 1,
+  "restore_latency_ms": 28.79891701741144,
+  "reused_tokens": 128,
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "storage_tier": "ssd",
+  "stored_disk_bytes": 1608393,
+  "stored_entries": 1,
+  "tokens": 129
+}

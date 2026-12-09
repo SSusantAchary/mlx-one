@@ -83,6 +83,7 @@ def load_text_model(
     adapter_path: str | Path | None = None,
     checkpoint_path: str | Path | None = None,
     expected_files: dict[str, str] | None = None,
+    expert_streaming_budget_bytes: int | None = None,
     _qwen3_candidate: bool = False,
 ) -> LoadedTextModel:
     root = _resolve(checkpoint_path or model, revision=revision,
@@ -110,6 +111,31 @@ def load_text_model(
         quantization = ({"bits": 4, "group_size": 16, "mode": "nvfp4"}
                         if inkling else _quantization_config(config_data))
         config = registration.config_class().from_dict(config_data)
+        streaming_cache = None
+        if expert_streaming_budget_bytes is not None:
+            if model_type != "gpt_oss":
+                raise TextModelLoadError(
+                    "expert streaming requires a GPT-OSS checkpoint"
+                )
+            from mlx_one.mlxboost.expert_cache import ExpertCache
+            from mlx_one.mlxboost.expert_index import ExpertIndex
+
+            expert_index = ExpertIndex(
+                root,
+                num_layers=config.num_hidden_layers,
+                num_experts=config.num_local_experts,
+                hidden_size=config.hidden_size,
+                intermediate_size=config.intermediate_size,
+            )
+            _check_streaming_memory(
+                root, expert_index, expert_streaming_budget_bytes, config
+            )
+            streaming_cache = ExpertCache(
+                expert_index,
+                budget_bytes=expert_streaming_budget_bytes,
+                num_layers=config.num_hidden_layers,
+                num_experts=config.num_local_experts,
+            )
         tokenizer_root = (
             _resolve_tokenizer(
                 tokenizer_source, revision=revision, offline=offline, cache_dir=cache_dir
@@ -119,10 +145,13 @@ def load_text_model(
         )
         tokenizer = _load_tokenizer(tokenizer_root, model_type)
         chat_template = ChatTemplate.from_directory(tokenizer_root, model_type, tokenizer)
-        _check_checkpoint_memory(root, extra_bytes=(
-            (root / "mtp.safetensors").stat().st_size + 256 * 1024**2
-            if inkling and (root / "mtp.safetensors").is_file() else 0))
-        tensors = registration.sanitizer()(_read_safetensors(root), config)
+        if streaming_cache is None:
+            _check_checkpoint_memory(root, extra_bytes=(
+                (root / "mtp.safetensors").stat().st_size + 256 * 1024**2
+                if inkling and (root / "mtp.safetensors").is_file() else 0))
+        tensors = registration.sanitizer()(
+            _read_safetensors(root, skip_experts=streaming_cache is not None), config
+        )
         if inkling:
             from mlx_one.models.language.inkling2.weights import load_parameters
 
@@ -133,6 +162,8 @@ def load_text_model(
             from mlx_one.models.language.qwen3.upstream_model import Qwen3UpstreamForCausalLM
 
             native = Qwen3UpstreamForCausalLM(config)
+        elif streaming_cache is not None:
+            native = registration.model_class()(config, streaming_cache=streaming_cache)
         else:
             native = registration.model_class()(config)
         if model_type == "qwen3_5" and any(name.startswith("mtp.") for name in tensors):
@@ -153,10 +184,18 @@ def load_text_model(
         if not inkling:
             if quantization:
                 _prepare_quantized_model(native, tensors, quantization)
-                _validate_quantized_tensors(native, tensors)
+                _validate_quantized_tensors(
+                    native, tensors, skip_experts=streaming_cache is not None
+                )
             else:
-                registration.weight_contract()(config).validate(tensors)
-            native.load_weights(list(tensors.items()), strict=True)
+                registration.weight_contract()(config).validate(
+                    tensors, skip_experts=streaming_cache is not None
+                )
+            native.load_weights(
+                list(tensors.items()), strict=streaming_cache is None
+            )
+        if streaming_cache is not None:
+            streaming_cache.ensure_ready()
         if adapter_path is not None:
             from mlx_one.tuning import load_adapter
 
@@ -439,6 +478,35 @@ def _check_mxfp4_core():
         ) from exc
 
 
+def _check_streaming_memory(root, index, budget_bytes, config):
+    """Reject a streamed plan that cannot fit before any slot is allocated.
+
+    Peak = loader tensors + resident model weights + expert slots + the
+    worst-case fallback staging set.  The loader holds the nonexpert tensors
+    once while the model copies them, so the nonexpert bytes are charged twice.
+    """
+    import mlx.core as mx
+
+    files, _ = _checkpoint_files(root)
+    total = sum(path.stat().st_size for path in files)
+    expert_bytes = index.expert_nbytes(0, 0)
+    num_layers = config.num_hidden_layers
+    num_experts = config.num_local_experts
+    slots = min(budget_bytes // (num_layers * expert_bytes), num_experts)
+    cache_bytes = slots * expert_bytes * num_layers
+    staging = 2 * num_experts * expert_bytes
+    nonexpert = total - index.total_expert_nbytes()
+    peak = 2 * nonexpert + cache_bytes + staging
+    info = mx.device_info()
+    recommended = info.get("max_recommended_working_set_size")
+    headroom = recommended - mx.get_active_memory() if recommended else None
+    if headroom is not None and peak > headroom:
+        raise TextModelLoadError(
+            "INSUFFICIENT_MEMORY: streamed expert plan exceeds detected Metal "
+            f"working-set headroom ({peak} > {headroom})"
+        )
+
+
 def _check_checkpoint_memory(root, *, extra_bytes=0):
     """Reject weights larger than the detected Metal working-set headroom.
 
@@ -457,11 +525,16 @@ def _check_checkpoint_memory(root, *, extra_bytes=0):
                                  "working-set headroom; unload the active model first")
 
 
-def _validate_quantized_tensors(model: Any, tensors: dict[str, Any]) -> None:
+def _validate_quantized_tensors(
+    model: Any, tensors: dict[str, Any], *, skip_experts: bool = False
+) -> None:
     """Validate mixed quantized parameters against the transformed model tree."""
     from mlx.utils import tree_flatten
 
     expected = dict(tree_flatten(model.parameters()))
+    if skip_experts:
+        expected = {k: v for k, v in expected.items() if ".mlp.experts." not in k}
+        tensors = {k: v for k, v in tensors.items() if ".mlp.experts." not in k}
     missing = sorted(set(expected) - set(tensors))
     unexpected = sorted(set(tensors) - set(expected))
     mismatched = sorted(
@@ -471,6 +544,8 @@ def _validate_quantized_tensors(model: Any, tensors: dict[str, Any]) -> None:
     )
     named = getattr(model, "named_modules", lambda: ())
     for path, module in named():
+        if skip_experts and ".mlp.experts." in path:
+            continue
         if hasattr(module, "bits"):
             _validate_packed_module(path, module, tensors)
     if missing or unexpected or mismatched:
@@ -547,7 +622,7 @@ def _read_json(path: Path) -> dict[str, Any]:
     return value
 
 
-def _read_safetensors(root: Path) -> dict[str, Any]:
+def _read_safetensors(root: Path, *, skip_experts: bool = False) -> dict[str, Any]:
     files, expected_map = _checkpoint_files(root)
 
     result: dict[str, Any] = {}
@@ -555,6 +630,8 @@ def _read_safetensors(root: Path) -> dict[str, Any]:
         for path in files:
             tensors = _load_safetensor_file(path)
             for name, tensor in tensors.items():
+                if skip_experts and ".mlp.experts." in name:
+                    continue
                 if name in result:
                     raise TextModelLoadError(f"duplicate text tensor: {name}")
                 if expected_map is not None and expected_map.get(name) != path.name:
@@ -564,8 +641,12 @@ def _read_safetensors(root: Path) -> dict[str, Any]:
         if isinstance(exc, TextModelLoadError):
             raise
         raise TextModelLoadError(f"cannot read text safetensors: {exc}") from exc
-    if expected_map is not None and set(result) != set(expected_map):
-        raise TextModelLoadError("safetensors index and shard tensors do not match")
+    if expected_map is not None:
+        expected = set(expected_map)
+        if skip_experts:
+            expected = {name for name in expected if ".mlp.experts." not in name}
+        if set(result) != expected:
+            raise TextModelLoadError("safetensors index and shard tensors do not match")
     return result
 
 

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-08",
+  "checkpoint": "mlx-community/gpt-oss-20b-MXFP4-Q4",
+  "revision": "f356f2747216d7e98fee755df25987459fc19089",
+  "budget_fraction": 0.25,
+  "budget_bytes": 2541404160,
+  "slots_per_layer": 8,
+  "load_seconds": 1.1,
+  "startup_active_bytes": 3556274312,
+  "startup_peak_bytes": 3556274312,
+  "resident_active_bytes": 11322525180,
+  "note": "Loader constructs StreamingExperts and skips expert tensors, so the expert weights never enter the resident allocation. The 25% cache is allocated at load; the restricted cache fetches on demand."
+}

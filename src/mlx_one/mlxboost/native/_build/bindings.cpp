@@ -6,6 +6,7 @@
 #include "axpby.h"
 #include "gemv.h"
 #include "hybrid_decode.h"
+#include "reader.h"
 #include "sampling.h"
 #include "build_identity.h"
 namespace nb = nanobind;
@@ -36,6 +37,30 @@ NB_MODULE(_ext, m) {
   m.def("hybrid_decode_attention", &mlxboost::hybrid_decode_attention,
         "queries"_a, "keys"_a, "values"_a, "key_history"_a, "value_history"_a,
         "offsets"_a, "scale"_a);
+  m.def("read_batch", [](const std::vector<int>& fds,
+                         const std::vector<uint64_t>& offsets,
+                         const std::vector<uint64_t>& nbytes,
+                         int workers) {
+    if (fds.size() != offsets.size() || fds.size() != nbytes.size()) {
+      throw std::invalid_argument("read_batch: mismatched request arrays");
+    }
+    std::vector<mlxboost::ReadRequest> requests;
+    requests.reserve(fds.size());
+    for (size_t i = 0; i < fds.size(); ++i) {
+      requests.push_back({fds[i], offsets[i], nbytes[i]});
+    }
+    std::vector<std::vector<uint8_t>> out;
+    {
+      nb::gil_scoped_release release;
+      out = mlxboost::read_batch(requests, workers);
+    }
+    std::vector<nb::bytes> result;
+    result.reserve(out.size());
+    for (auto& bytes : out) {
+      result.emplace_back(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    }
+    return result;
+  }, "fds"_a, "offsets"_a, "nbytes"_a, "workers"_a = 4);
   m.def("layout", [](const mlxboost::mx::array& x) {
     nb::dict d;
     d["row_contiguous"] = static_cast<bool>(x.flags().row_contiguous);

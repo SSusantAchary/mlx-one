@@ -128,17 +128,30 @@ class Attention(nn.Module):
 
 
 class SparseMLP(nn.Module):
-    def __init__(self, config):
+    def __init__(self, config, streaming_cache=None, layer_index=0):
         super().__init__()
         self.top_k = config.num_experts_per_tok
         self.router = nn.Linear(config.hidden_size, config.num_local_experts, bias=True)
-        self.experts = SelectedExperts(
-            config.hidden_size,
-            config.intermediate_size,
-            config.num_local_experts,
-            bias=True,
-            swiglu_limit=config.swiglu_limit,
-        )
+        if streaming_cache is not None:
+            from mlx_one.mlxboost.expert_cache import StreamingExperts
+
+            self.experts = StreamingExperts(
+                config.hidden_size,
+                config.intermediate_size,
+                config.num_local_experts,
+                bias=True,
+                swiglu_limit=config.swiglu_limit,
+                cache=streaming_cache,
+                layer=layer_index,
+            )
+        else:
+            self.experts = SelectedExperts(
+                config.hidden_size,
+                config.intermediate_size,
+                config.num_local_experts,
+                bias=True,
+                swiglu_limit=config.swiglu_limit,
+            )
         self._router_logits = None
 
     def __call__(self, x):
@@ -155,10 +168,10 @@ class SparseMLP(nn.Module):
 
 
 class DecoderLayer(nn.Module):
-    def __init__(self, config, index):
+    def __init__(self, config, index, streaming_cache=None):
         super().__init__()
         self.self_attn = Attention(config, index)
-        self.mlp = SparseMLP(config)
+        self.mlp = SparseMLP(config, streaming_cache=streaming_cache, layer_index=index)
         self.input_layernorm = nn.RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
         self.post_attention_layernorm = nn.RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
 
@@ -168,11 +181,14 @@ class DecoderLayer(nn.Module):
 
 
 class GptOssModel(nn.Module):
-    def __init__(self, config):
+    def __init__(self, config, streaming_cache=None):
         super().__init__()
         self.config = config
         self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
-        self.layers = [DecoderLayer(config, index) for index in range(config.num_hidden_layers)]
+        self.layers = [
+            DecoderLayer(config, index, streaming_cache=streaming_cache)
+            for index in range(config.num_hidden_layers)
+        ]
         self.norm = nn.RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
 
     def __call__(
@@ -200,10 +216,10 @@ class GptOssModel(nn.Module):
 class GptOssForCausalLM(nn.Module):
     _mlx_one_reference_first_math = True
 
-    def __init__(self, config):
+    def __init__(self, config, streaming_cache=None):
         super().__init__()
         self.config = config
-        self.model = GptOssModel(config)
+        self.model = GptOssModel(config, streaming_cache=streaming_cache)
         self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
 
     def make_cache(self):
