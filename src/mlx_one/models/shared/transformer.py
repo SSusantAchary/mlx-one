@@ -40,6 +40,7 @@ def apply_rope(
     scaling_factor: float = 1.0,
     rope_scaling: Any | None = None,
     native_precision: bool = True,
+    contiguous_positions: bool = False,
 ) -> Any:
     batch, _, length, head_dim = value.shape
     if head_dim % 2:
@@ -48,6 +49,14 @@ def apply_rope(
     if native_precision and position_ids is None and mrope_section is None and kind != "llama3":
         return mx.fast.rope(value, head_dim, traditional=False, base=theta,
                             scale=1 / scaling_factor, offset=offset)
+    if (native_precision and mrope_section is None and kind != "llama3"
+            and position_ids is not None and position_ids.ndim == 2
+            and position_ids.shape == (batch, length)
+            and (contiguous_positions or length == 1)):
+        # Per-row contiguous positions use the same native kernel as the
+        # independent path. Padded trailing positions are masked and discarded.
+        return mx.fast.rope(value, head_dim, traditional=False, base=theta,
+                            scale=1 / scaling_factor, offset=position_ids[:, 0])
     half = head_dim // 2
     inv_freq = mx.power(theta, -mx.arange(half, dtype=mx.float32) / half)
     if rope_scaling and rope_scaling.get("rope_type", rope_scaling.get("type")) == "llama3":
@@ -174,6 +183,7 @@ class GroupedQueryAttention(nn.Module):
             scaling_factor=self.rope_scaling_factor,
             rope_scaling=self.rope_scaling,
             native_precision=execution_dtype is None,
+            contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False),
         )
         keys = apply_rope(
             keys,
@@ -184,6 +194,7 @@ class GroupedQueryAttention(nn.Module):
             scaling_factor=self.rope_scaling_factor,
             rope_scaling=self.rope_scaling,
             native_precision=execution_dtype is None,
+            contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False),
         )
         trace("q_rope", queries, offset=offset)
         trace("k_rope", keys, offset=offset)

@@ -20,6 +20,7 @@ from mlx_one.engine.cache_errors import CacheCapacityError, CacheCorruptionError
 from mlx_one.engine.cache_manager import CacheManager
 from mlx_one.engine.cache_specs import CacheConfig
 from mlx_one.engine.contracts import BatchPlan, EngineRequest, Phase, RequestKind, ScheduledSequence
+from mlx_one.engine.transactions import component_tensors
 from mlx_one.text.loading import LoadedTextModel
 
 
@@ -27,6 +28,7 @@ from mlx_one.text.loading import LoadedTextModel
 def native(monkeypatch, tmp_path):
     core = ModuleType("mlx.core")
     core.array, core.zeros, core.concatenate = np.array, np.zeros, np.concatenate
+    core.take, core.arange = np.take, np.arange
     core.float16, core.bfloat16 = np.float16, np.float32
     core.argmax = np.argmax
     core.eval = lambda *args: None
@@ -86,7 +88,7 @@ def native(monkeypatch, tmp_path):
                     values = keys[row, 0, :history + q + 1]
                     valid = (np.ones(len(values), dtype=bool) if attention_mask is None else
                              attention_mask[row, :history + q + 1] != 0)
-                    target = int(values[valid].sum()) % 60
+                    target = int(values[valid].sum(dtype=np.float32)) % 60
                     logits[row, q] = -np.abs(np.arange(64) - target)
             return ModelOutput(logits, data, cache)
 
@@ -150,7 +152,8 @@ def test_runner_contract_preserves_unequal_committed_boundaries(native):
         assert state.cache.closed
 
 
-def test_copy_telemetry_counts_real_ragged_history_separately_from_padding(native):
+def test_copy_telemetry_counts_real_ragged_history_separately_from_padding(native, monkeypatch):
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "1")
     runner = BatchedDenseRunner(native)
     a, b = request(native, (4, 5, 6), "a"), request(native, (7,), "b")
     runner.execute((a, b))
@@ -159,13 +162,84 @@ def test_copy_telemetry_counts_real_ragged_history_separately_from_padding(nativ
     runner.execute((a, b))
     trace = runner.last_trace
     per_token = runner.adapter.plan.bytes_per_token()
-    assert trace["history_pack_bytes"] == trace["history_scatter_bytes"] == 4 * per_token
+    assert trace["history_pack_bytes"] == 4 * per_token
+    assert trace["history_scatter_bytes"] == 0
+    assert trace["scatter_mode"] == "append-only"
     assert trace["packed_history_bytes"] == 6 * per_token
     assert trace["kv_delta_write_bytes"] == 2 * per_token
+    assert trace["scatter_payload_bytes"] == 2 * per_token
     assert trace["pack_allocated_bytes"] == 8 * per_token
     assert all(trace[key] >= 0 for key in ("pack_graph_time_ms", "forward_eval_time_ms",
                                           "stage_eval_time_ms", "commit_time_ms"))
     assert trace["gpu_sync_time_ms"] is None
+
+
+def test_copy_telemetry_full_history_fallback(native, monkeypatch):
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "0")
+    runner = BatchedDenseRunner(native)
+    a, b = request(native, (4, 5, 6), "a"), request(native, (7,), "b")
+    runner.execute((a, b))
+    a.phase = b.phase = "decode"
+    a.token_ids = b.token_ids = (8,)
+    runner.execute((a, b))
+    trace = runner.last_trace
+    per_token = runner.adapter.plan.bytes_per_token()
+    assert trace["history_scatter_bytes"] == 4 * per_token
+    assert trace["scatter_payload_bytes"] == 6 * per_token
+    assert trace["scatter_mode"] == "full-history"
+
+
+def test_ragged_append_growth_stays_within_reserved_capacity(native, monkeypatch):
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "1")
+    runner = BatchedDenseRunner(native)
+    a = request(native, (4,) * 255, "grow", cache=runner.make_cache().entries)
+    b = request(native, (7,), "stay", cache=runner.make_cache().entries)
+    runner.execute((a, b))
+    runner.execute((replace(a, token_ids=(5,) * 257), replace(b, token_ids=(8,))))
+
+    assert [c.offset for c in a.cache] == [512, 512]
+    assert [c.offset for c in b.cache] == [2, 2]
+    trace = runner.last_trace
+    allocated = sum(c.allocated_nbytes for row in (a, b) for c in row.cache)
+    assert trace["replacement_cache_bytes"] == allocated
+    assert trace["scatter_mode"] == "mixed"
+    assert trace["history_scatter_bytes"] == 255 * runner.adapter.plan.bytes_per_token()
+
+
+@pytest.mark.parametrize("configured_cache", [False, True])
+def test_failed_append_eval_preserves_live_arrays_and_allows_retry(
+        native, monkeypatch, configured_cache):
+    from mlx import core as mx
+
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "1")
+    runner = BatchedDenseRunner(native)
+    cache = runner.make_cache().entries if configured_cache else native.model.make_cache()
+    row = request(native, (4, 5, 6), "retry", cache=cache)
+    runner.execute((row,))
+    tensors = tuple(t for cache in row.cache for t in component_tensors(cache))
+    before = [t.copy() for t in tensors]
+    attempts = 0
+
+    def fail_commit_eval(*_):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 3:
+            raise RuntimeError("commit evaluation failed")
+
+    decode = replace(row, token_ids=(8,), phase="decode")
+    with monkeypatch.context() as patch:
+        patch.setattr(mx, "eval", fail_commit_eval)
+        with pytest.raises(RuntimeError, match="commit evaluation failed"):
+            runner.execute((decode,))
+
+    assert [c.offset for c in row.cache] == [3, 3]
+    after = tuple(t for cache in row.cache for t in component_tensors(cache))
+    for actual, old, original in zip(after, before, tensors, strict=True):
+        assert actual is original
+        np.testing.assert_array_equal(actual, old)
+    runner.execute((decode,))
+    assert [c.offset for c in row.cache] == [4, 4]
+    assert runner.last_trace["scatter_mode"] == "append-only"
 
 
 def test_scatter_failure_and_invalid_mappings_are_atomic(native, monkeypatch):
@@ -550,3 +624,53 @@ def test_one_token_budget_alternates_prefill_and_decode(native):
     requests = [request(native, (1,), "decode", "decode"), request(native, (1,), "prefill")]
     selected = [policy.select(requests)[0][0].phase for _ in range(4)]
     assert selected == ["prefill", "decode", "prefill", "decode"]
+
+
+def test_append_only_failed_eval_leaves_live_cache_usable(native, monkeypatch):
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "1")
+    runner = BatchedDenseRunner(native)
+    a, b = request(native, (4, 5, 6), "a"), request(native, (7,), "b")
+    runner.execute((a, b))
+    a.phase = b.phase = "decode"
+    a.token_ids = b.token_ids = (8,)
+    import mlx.core as mx
+
+    original_eval = mx.eval
+    state = {"fail": True}
+
+    def flaky_eval(*args):
+        if state["fail"]:
+            state["fail"] = False
+            raise RuntimeError("injected eval failure")
+        return original_eval(*args)
+
+    monkeypatch.setattr(mx, "eval", flaky_eval)
+    with pytest.raises(RuntimeError, match="injected eval failure"):
+        runner.execute((a, b))
+    result = runner.execute((a, b))
+    assert result.request_ids == ("a", "b")
+    assert a.cache[0].offset == 4
+    assert b.cache[0].offset == 2
+
+
+def test_append_only_scatter_failure_restores_live_cache(native, monkeypatch):
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "1")
+    runner = BatchedDenseRunner(native)
+    a, b = request(native, (4, 5, 6), "a"), request(native, (7,), "b")
+    runner.execute((a, b))
+    a.phase = b.phase = "decode"
+    a.token_ids = b.token_ids = (8,)
+    before = [c.keys.copy() for r in (a, b) for c in r.cache]
+    original = KVCache.update
+
+    def fail_after_write(self, keys, values):
+        if keys.shape[0] == 1:
+            original(self, keys, values)
+            raise RuntimeError("scatter failed after write")
+        return original(self, keys, values)
+
+    monkeypatch.setattr(KVCache, "update", fail_after_write)
+    with pytest.raises(RuntimeError, match="scatter failed after write"):
+        runner.execute((a, b))
+    after = [c.keys.copy() for r in (a, b) for c in r.cache]
+    assert all(np.array_equal(x, y) for x, y in zip(before, after, strict=True))

@@ -70,8 +70,10 @@ class Attention(nn.Module):
         values = values.reshape(B, L, self.n_kv_heads, -1).transpose(0, 2, 1, 3)
 
         if cache is not None:
-            queries = rotary(queries, self.rope, self.args, cache.offset, position_ids)
-            keys = rotary(keys, self.rope, self.args, cache.offset, position_ids)
+            queries = rotary(queries, self.rope, self.args, cache.offset, position_ids,
+                   contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False))
+            keys = rotary(keys, self.rope, self.args, cache.offset, position_ids,
+                   contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False))
             if callable(getattr(cache, "attend", None)):
                 output = cache.attend(
                     queries, keys, values, scale=self.scale, position_ids=position_ids
@@ -80,8 +82,10 @@ class Attention(nn.Module):
                 return self.o_proj(output)
             keys, values = cache.update(keys, values)
         else:
-            queries = rotary(queries, self.rope, self.args, 0, position_ids)
-            keys = rotary(keys, self.rope, self.args, 0, position_ids)
+            queries = rotary(queries, self.rope, self.args, 0, position_ids,
+                   contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False))
+            keys = rotary(keys, self.rope, self.args, 0, position_ids,
+                   contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False))
 
         output = scaled_dot_product_attention(
             queries, keys, values, cache=cache, scale=self.scale, mask=mask

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import os
 import time
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -57,6 +58,7 @@ class ForwardRequest:
     handle: Any = None
     request_id: str = ""
     model_epoch: int = 0
+    generation: int = 0
     cancel: Any = None
     options: Any = None
     deadline: float | None = None
@@ -203,6 +205,28 @@ def _state(cache):
     raise ValueError("unsupported dense cache layout")
 
 
+def _append_tail(cache, width):
+    """Gather the overwritten region into independent storage for rollback."""
+    import mlx.core as mx
+
+    offset = int(cache.offset)
+    positions = mx.arange(offset, offset + width)
+    return tuple((component, offset, mx.take(component, positions, axis=2))
+                 for component in _state(cache))
+
+
+def _restore_tails(tails):
+    import mlx.core as mx
+
+    restored = []
+    for tail in tails:
+        for component, offset, data in tail:
+            component[:, :, offset:offset + data.shape[2], :] = data
+            restored.append(component)
+    if restored:
+        mx.eval(*restored)
+
+
 class BatchedDenseRunner(CausalLMRunner):
     """One evaluated forward for ragged dense requests, with atomic cache scatter."""
 
@@ -275,6 +299,13 @@ class BatchedDenseRunner(CausalLMRunner):
         width = max(len(r.token_ids) for r in requests)
         count = len(requests)
         slots = []
+        append_rows = []
+        replacement_tokens = 0
+        # Append-only is opt-in until it can recover from a deferred Metal
+        # error; the full-history scatter is the safe default.
+        append_enabled = os.environ.get("MLX_ONE_APPEND_ONLY_SCATTER", "0") == "1"
+        native_scatter_enabled = (append_enabled
+                                  and os.environ.get("MLX_ONE_NATIVE_KV_SCATTER", "0") == "1")
         for request in requests:
             if request.bundle is not first.bundle or request.phase != first.phase:
                 raise ValueError("batch contains incompatible models or phases")
@@ -283,20 +314,27 @@ class BatchedDenseRunner(CausalLMRunner):
             offsets = {int(c.offset) for c in request.cache}
             if len(offsets) != 1:
                 raise ValueError("layer cache offsets differ")
+            length = request.cache[0].offset
+            required = length + len(request.token_ids)
+            capacity = ((required + KVCache.step - 1) // KVCache.step) * KVCache.step
+            can_append = append_enabled
             for cache in request.cache:
                 keys, values = _state(cache)
                 if keys is not None and (int(keys.shape[0]) != 1 or keys.dtype != mx.float16
                                          or values.dtype != mx.float16):
                     raise ValueError("batched dense cache must be B=1 FP16")
+                can_append = (can_append and keys is not None and values is not None
+                              and required <= keys.shape[2] <= capacity
+                              and required <= values.shape[2] <= capacity)
+            append_rows.append(can_append)
+            replacement_tokens += capacity
             slots.append(ScheduledSequence(request.request_id, request.phase,
-                                            request.cache[0].offset, len(request.token_ids)))
+                                            length, len(request.token_ids)))
         plan = BatchPlan(tuple(slots), sum(len(r.token_ids) for r in requests))
         config = self.adapter.activation_config
         specs = self.adapter.plan.layer_specs
         dim = self.adapter.spec.head_dim
         per_token = self.adapter.plan.bytes_per_token()
-        replacement_tokens = sum(((r.cache[0].offset + len(r.token_ids) + 255) // 256) * 256
-                                 for r in requests)
         transient = per_token * (count * (history + width) + replacement_tokens)
         arithmetic_scratch = 0
         if (getattr(first.bundle, "quantization", {}).get("bits") == 8
@@ -352,27 +390,76 @@ class BatchedDenseRunner(CausalLMRunner):
             forward_started = time.perf_counter()
             output = self.adapter.forward(mx.array(ids), cache=tuple(packed),
                                         attention_mask=mx.array(mask),
-                                        position_ids=mx.array(positions))
-            mx.eval(output.logits)
+                                        position_ids=mx.array(positions),
+                                        contiguous_positions=True)
+            native_ext = None
+            native_all = native_scatter_enabled and all(append_rows)
+            if native_all:
+                try:
+                    from mlx_one.mlxboost.native import _extension
+
+                    native_ext = _extension()
+                except Exception:
+                    native_ext = None
+            saved_tails = []
+            if native_ext is not None or os.environ.get("MLX_ONE_TAIL_SNAPSHOT", "1") != "0":
+                for request, append_only in zip(requests, append_rows, strict=True):
+                    if append_only:
+                        tail = tuple(entry for cache in request.cache
+                                     for entry in _append_tail(cache, len(request.token_ids)))
+                        saved_tails.append((request.cache[0], request.cache[0].offset, tail))
+            # Metal can write the input buffers directly, so realize the independent
+            # snapshots before staging any scatter. Reuse the forward evaluation boundary.
+            mx.eval(output.logits, *(data for _, _, tail in saved_tails for _, _, data in tail))
             stage_started = time.perf_counter()
-            # Every scatter is evaluated before changing any original layer.
+            stage_eval_seconds = 0.0
+            native_results = []
             try:
                 for row, request in enumerate(requests):
+                    append_only = append_rows[row]
                     layers = []
                     staged.append(layers)
                     length = request.cache[0].offset
                     real = length + len(request.token_ids)
                     for original, cache in zip(request.cache, packed, strict=True):
                         replacement = copy.copy(original)
-                        replacement.reset()
                         layers.append(replacement)
-                        start, stop = history - length, history + len(request.token_ids)
-                        selected_keys = cache.keys[row:row + 1, :, start:stop, :]
-                        selected_values = cache.values[row:row + 1, :, start:stop, :]
-                        new_keys, new_values = replacement.update(selected_keys, selected_values)
+                        if append_only:
+                            start, stop = history, history + len(request.token_ids)
+                        else:
+                            # Use the rounded fresh allocation when a row must grow.
+                            replacement.reset()
+                            start, stop = history - length, history + len(request.token_ids)
+                        if append_only and native_ext is not None:
+                            # The Metal scatter writes the new KV into the
+                            # transaction-owned tail; only the offset advances.
+                            replacement._offset = real
+                        else:
+                            selected_keys = cache.keys[row:row + 1, :, start:stop, :]
+                            selected_values = cache.values[row:row + 1, :, start:stop, :]
+                            replacement.update(selected_keys, selected_values)
                         if replacement.offset != real:
                             raise ValueError("scatter boundary mismatch")
-                        mx.eval(new_keys, new_values)
+                if native_ext is not None:
+                    descriptor = native_ext.BatchDescriptor()
+                    descriptor.row_indices = list(range(count))
+                    descriptor.logical_positions = [int(r.cache[0].offset) for r in requests]
+                    descriptor.valid_lengths = [len(r.token_ids) for r in requests]
+                    descriptor.destination_offsets = [int(r.cache[0].offset) for r in requests]
+                    descriptor.request_generations = [
+                        int(r.generation or r.model_epoch) for r in requests]
+                    descriptor.layer_count = len(first.cache)
+                    descriptor.kv_heads = int(specs[0].num_kv_heads)
+                    descriptor.head_dim = int(specs[0].key_head_dim)
+                    descriptor.width = history + width
+                    descriptor.history = history
+                    for layer, cache in enumerate(packed):
+                        k_destinations = [_state(request.cache[layer])[0] for request in requests]
+                        v_destinations = [_state(request.cache[layer])[1] for request in requests]
+                        native_results.append(
+                            native_ext.kv_scatter(cache.keys, k_destinations, descriptor))
+                        native_results.append(
+                            native_ext.kv_scatter(cache.values, v_destinations, descriptor))
                 compact_logits = []
                 for row, request in enumerate(requests):
                     last = len(request.token_ids)
@@ -380,19 +467,46 @@ class BatchedDenseRunner(CausalLMRunner):
                     logits = mx.zeros((1,last-begin,output.logits.shape[-1]),
                                       dtype=output.logits.dtype)
                     logits[...] = output.logits[row:row+1,begin:last]
-                    mx.eval(logits)
                     compact_logits.append(logits)
+                # One sync for the compact logits and native scatter; the
+                # remaining scatter copies are evaluated by commit_evaluated.
+                eval_started = time.perf_counter()
+                mx.eval(*compact_logits, *native_results)
+                stage_eval_seconds += time.perf_counter() - eval_started
             except BaseException:
-                release_all(tuple(CacheBundle(tuple(layers)) for layers in staged))
+                try:
+                    _restore_tails(tail for _, _, tail in saved_tails)
+                finally:
+                    release_all(tuple(CacheBundle(tuple(layers)) for layers in staged))
                 raise
 
             drafts = tuple(CacheBundle(tuple(layers)) for layers in staged)
             commit_started = time.perf_counter()
+            commit_timings = {}
             try:
-                commit_evaluated(requests, drafts, specs=self.adapter.plan.state_specs)
+                commit_evaluated(requests, drafts, specs=self.adapter.plan.state_specs,
+                                 timings=commit_timings)
+            except BaseException:
+                _restore_tails(tail for _, _, tail in saved_tails)
+                raise
+            else:
+                # Commit can succeed for the batch while skipping cancelled rows.
+                _restore_tails(tail for cache, offset, tail in saved_tails
+                               if cache.offset == offset)
             finally:
                 release_all(drafts)
             committed = time.perf_counter()
+        history_scatter_bytes = per_token * sum(
+            slot.start_pos for slot, append_only in zip(slots, append_rows, strict=True)
+            if not append_only
+        )
+        delta_bytes = per_token * plan.total_scheduled_tokens
+        append_count = sum(append_rows)
+        scatter_mode = "full-history"
+        if append_count:
+            scatter_mode = "append-only" if append_count == count else "mixed"
+        if native_ext is not None:
+            scatter_mode = "native-metal-append"
         self.last_trace = {"phase": first.phase, "request_ids": [r.request_id for r in requests],
                            "batch_size": count,
                            "history_lengths": [s.start_pos for s in plan.sequences],
@@ -407,13 +521,22 @@ class BatchedDenseRunner(CausalLMRunner):
                            "adapter_transient_bound_bytes": adapter_scratch,
                            "packed_history_bytes": per_token * count * history,
                            "history_pack_bytes": per_token * sum(s.start_pos for s in slots),
-                           "history_scatter_bytes": per_token * sum(s.start_pos for s in slots),
-                           "kv_delta_write_bytes": per_token * plan.total_scheduled_tokens,
+                           "history_scatter_bytes": history_scatter_bytes,
+                           "kv_delta_write_bytes": delta_bytes,
+                           "scatter_payload_bytes": history_scatter_bytes + delta_bytes,
+                           "scatter_mode": scatter_mode,
                            "pack_allocated_bytes": per_token * count * (history + width),
                            "pack_graph_time_ms": (forward_started - pack_started) * 1000,
                            "forward_eval_time_ms": (stage_started - forward_started) * 1000,
                            "stage_eval_time_ms": (commit_started - stage_started) * 1000,
+                           "stage_sync_time_ms": stage_eval_seconds * 1000,
+                           "stage_python_time_ms": (
+                               (commit_started - stage_started) - stage_eval_seconds) * 1000,
                            "commit_time_ms": (committed - commit_started) * 1000,
+                           "commit_sync_time_ms": commit_timings.get("eval_ms", 0.0),
+                           "commit_python_time_ms": (
+                               (committed - commit_started) * 1000
+                               - commit_timings.get("eval_ms", 0.0)),
                            "gpu_sync_time_ms": None,
                            "copy_accounting": "tensor payload bytes; device traffic unmeasured",
                            "replacement_cache_bytes": per_token * replacement_tokens,

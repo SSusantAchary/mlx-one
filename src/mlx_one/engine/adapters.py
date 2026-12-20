@@ -191,19 +191,28 @@ class NativeModelAdapter:
         # cannot be substituted for either resident weights or this scratch bound.
         return batch * chunk * experts * (2 * intermediate + hidden + layers * 2) * 4
 
-    def forward(self, input_ids, *, cache, attention_mask=None, position_ids=None):
+    def forward(self, input_ids, *, cache, attention_mask=None, position_ids=None,
+                contiguous_positions=False):
         # Cast RoPE/QK outputs within explicit optimized execution, without changing
         # weights or leaving a policy behind on a shared reference model.
         restored = []
+        restored_positions = []
         try:
-            if self.activation_dtype:
-                for _, module in getattr(self.bundle.model, "named_modules", lambda: ())():
-                    if any(hasattr(module, name) for name in
+            for _, module in getattr(self.bundle.model, "named_modules", lambda: ())():
+                if not any(hasattr(module, name) for name in
                            ("q_proj", "c_attn", "qkv_proj", "in_proj_qkv")):
-                        existed = hasattr(module, "_mlx_one_activation_dtype")
-                        restored.append((module, existed,
-                                         getattr(module, "_mlx_one_activation_dtype", None)))
-                        module._mlx_one_activation_dtype = self.activation_dtype
+                    continue
+                if self.activation_dtype:
+                    existed = hasattr(module, "_mlx_one_activation_dtype")
+                    restored.append((module, existed,
+                                     getattr(module, "_mlx_one_activation_dtype", None)))
+                    module._mlx_one_activation_dtype = self.activation_dtype
+                if contiguous_positions:
+                    existed = hasattr(module, "_mlx_one_contiguous_positions")
+                    restored_positions.append((module, existed,
+                                               getattr(module, "_mlx_one_contiguous_positions",
+                                                       None)))
+                    module._mlx_one_contiguous_positions = True
             return self.bundle.model(input_ids, cache=cache, attention_mask=attention_mask,
                                      position_ids=position_ids)
         finally:
@@ -212,6 +221,11 @@ class NativeModelAdapter:
                     module._mlx_one_activation_dtype = previous
                 else:
                     del module._mlx_one_activation_dtype
+            for module, existed, previous in restored_positions:
+                if existed:
+                    module._mlx_one_contiguous_positions = previous
+                else:
+                    del module._mlx_one_contiguous_positions
 
 
 def native_adapter(bundle, plan=None, *, allow_bfloat16=False, allow_hybrid=False):

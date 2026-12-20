@@ -386,7 +386,8 @@ class PagedRunner(BatchedDenseRunner):
                 positions = mx.array([list(range(r.cache[0].offset,
                                                 r.cache[0].offset + len(r.token_ids)))
                                       + [0] * (width-len(r.token_ids)) for r in requests])
-                output = self.adapter.forward(ids, cache=packed, position_ids=positions)
+                output = self.adapter.forward(ids, cache=packed, position_ids=positions,
+                                              contiguous_positions=True)
                 logits = []
                 for i, n in enumerate(widths):
                     begin = 0 if requests[i].return_all_logits else n - 1

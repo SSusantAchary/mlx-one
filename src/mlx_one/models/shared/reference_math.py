@@ -68,7 +68,7 @@ def initialize_rope(
     raise ValueError(f"unsupported reference-port RoPE type: {kind}")
 
 
-def rotary(x, rope, args, offset, position_ids):
+def rotary(x, rope, args, offset, position_ids, *, contiguous_positions=False):
     if position_ids is None:
         return rope(x, offset=offset)
     # Padding, explicit positions and multimodal positions are existing MLX-One
@@ -86,6 +86,7 @@ def rotary(x, rope, args, offset, position_ids):
         else 1.0,
         rope_scaling=scaling,
         mrope_section=getattr(args, "mrope_section", None),
+        contiguous_positions=contiguous_positions,
     )
 
 

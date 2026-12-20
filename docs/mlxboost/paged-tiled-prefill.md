@@ -34,11 +34,12 @@ Qwen2.5-0.5B shapes at 512 and 2048 context for p1 and p2.
 
 ## Exact commands
 
+Run from the repository root with the project environment at `.venv`.
+
 Kernel microbenchmark with five runs per configuration
 
 ```bash
-cd /Users/susant-achary/dev_work/git_codes/c_base/mlx-one-paged-tiled
-PYTHONPATH=$PWD/src ../mlx-one/.venv/bin/python benchmarks/mlxboost/paged_tiled_prefill.py \
+PYTHONPATH=$PWD/src .venv/bin/python benchmarks/mlxboost/paged_tiled_prefill.py \
   --contexts 512 2048 --parallels 1 2 --runs 5 --output local/paged-tiled-precommit-microbenchmark.json
 ```
 
@@ -46,17 +47,12 @@ Full-model qualification (three-run matrix, full greedy parity, prefix cache
 disabled, `PARITY_PREFIX_CHARS=0`)
 
 ```bash
-cd /Users/susant-achary/dev_work/git_codes/c_base/mlx-one-paged-tiled
-PYTHON=/Users/susant-achary/dev_work/git_codes/c_base/mlx-one/.venv/bin/python \
-MLX_ONE=/Users/susant-achary/dev_work/git_codes/c_base/mlx-one/.venv/bin/mlx-one \
 MODEL=Qwen/Qwen2.5-0.5B CONTEXTS=512,2048 PARALLELS="1 2" RUNS=3 \
 MAX_NEW_TOKENS=32 PREFIX_CACHE_MIB=0 PARITY_PREFIX_CHARS=0 \
 WORKLOADS=independent INFERENCE_MODE=paged PORT=8898 \
 OUT=$PWD/local/qual-baseline-rerun MLX_ONE_PAGED_TILED_PREFILL=0 \
 bash scripts/qualification/qwen25_batching_matrix.sh
 
-PYTHON=/Users/susant-achary/dev_work/git_codes/c_base/mlx-one/.venv/bin/python \
-MLX_ONE=/Users/susant-achary/dev_work/git_codes/c_base/mlx-one/.venv/bin/mlx-one \
 MODEL=Qwen/Qwen2.5-0.5B CONTEXTS=512,2048 PARALLELS="1 2" RUNS=3 \
 MAX_NEW_TOKENS=32 PREFIX_CACHE_MIB=0 PARITY_PREFIX_CHARS=0 \
 WORKLOADS=independent INFERENCE_MODE=paged PORT=8898 \
@@ -67,7 +63,7 @@ bash scripts/qualification/qwen25_batching_matrix.sh
 Focused tests
 
 ```bash
-MLX_ONE_RUN_MLX_TESTS=1 PYTHONPATH=$PWD/src ../mlx-one/.venv/bin/python \
+MLX_ONE_RUN_MLX_TESTS=1 PYTHONPATH=$PWD/src .venv/bin/python \
   -m pytest -q -o addopts="" tests/test_paged_tiled_prefill.py \
   tests/test_paged_hybrid.py tests/test_paged_architectures_native.py \
   -k 'not native_hybrid_actor_batched_service'

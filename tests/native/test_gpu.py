@@ -78,6 +78,58 @@ def test_edge_cases_and_transform_rejection(gpu):
             transform()
 
 
+def test_kv_scatter_descriptor_and_metal_parity(gpu):
+    mx, module = gpu
+    mx.random.seed(13)
+    batch, heads, width, dim, history = 3, 2, 5, 4, 3
+    delta = mx.random.normal((batch, heads, history + width, dim)).astype(mx.float16)
+    capacities = [12, 10, 14]
+    offsets = [2, 5, 1]
+    valid = [3, 2, 4]
+    destinations = [mx.zeros((1, heads, cap, dim), dtype=mx.float16) for cap in capacities]
+    expected = [mx.zeros((1, heads, cap, dim), dtype=mx.float16) for cap in capacities]
+    for row in range(batch):
+        expected[row][0, :, offsets[row]:offsets[row] + valid[row], :] = (
+            delta[row, :, history:history + valid[row], :])
+    descriptor = module.BatchDescriptor()
+    descriptor.row_indices = list(range(batch))
+    descriptor.logical_positions = offsets
+    descriptor.valid_lengths = valid
+    descriptor.destination_offsets = offsets
+    descriptor.request_generations = [1, 2, 3]
+    descriptor.layer_count = 1
+    descriptor.kv_heads = heads
+    descriptor.head_dim = dim
+    descriptor.width = history + width
+    descriptor.history = history
+    result = module.kv_scatter(delta, destinations, descriptor)
+    mx.eval(result, *destinations, *expected)
+    for row in range(batch):
+        assert bool(mx.array_equal(destinations[row], expected[row]).item())
+
+    bad = module.BatchDescriptor()
+    bad.row_indices = [0, 0, 2]
+    bad.logical_positions = offsets
+    bad.valid_lengths = valid
+    bad.destination_offsets = offsets
+    bad.request_generations = [1, 2, 3]
+    bad.layer_count = 1
+    bad.kv_heads = heads
+    bad.head_dim = dim
+    bad.width = history + width
+    bad.history = history
+    with pytest.raises(ValueError, match="unique"):
+        module.kv_scatter(delta, destinations, bad)
+    bad.row_indices = [0, 1, 2]
+    bad.valid_lengths = [3, 2, width + 1]
+    with pytest.raises(ValueError, match="valid length"):
+        module.kv_scatter(delta, destinations, bad)
+    with pytest.raises(ValueError, match="unsupported_stream"):
+        module.kv_scatter(delta, destinations, descriptor, stream=mx.cpu)
+    with pytest.raises(ValueError, match="destination"):
+        module.kv_scatter(delta, destinations[:2], descriptor)
+
+
 def test_default_and_unqualified_fallback_and_repeated_execution(gpu):
     mx, module = gpu
     from mlx_one.mlxboost.native import NativeConfig, NativeKernelUnavailable, axpby

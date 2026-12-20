@@ -655,7 +655,8 @@ def create_app(
             return _error(400, str(exc), "invalid_request_error")
         completion_id, created = f"cmpl-{uuid.uuid4().hex}", int(time.time())
         stream = _until_disconnected(
-            request, monitor.observe(stream, monitor_principal(request), body.prompt, body.max_tokens)
+            request,
+            monitor.observe(stream, monitor_principal(request), body.prompt, body.max_tokens),
         )
         if body.stream:
             try:

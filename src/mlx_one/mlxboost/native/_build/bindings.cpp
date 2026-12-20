@@ -6,6 +6,7 @@
 #include "axpby.h"
 #include "gemv.h"
 #include "hybrid_decode.h"
+#include "kv_scatter.h"
 #include "reader.h"
 #include "sampling.h"
 #include "build_identity.h"
@@ -37,6 +38,23 @@ NB_MODULE(_ext, m) {
   m.def("hybrid_decode_attention", &mlxboost::hybrid_decode_attention,
         "queries"_a, "keys"_a, "values"_a, "key_history"_a, "value_history"_a,
         "offsets"_a, "scale"_a);
+  nb::class_<mlxboost::BatchDescriptor>(m, "BatchDescriptor")
+      .def(nb::init<>())
+      .def_rw("row_indices", &mlxboost::BatchDescriptor::row_indices)
+      .def_rw("logical_positions", &mlxboost::BatchDescriptor::logical_positions)
+      .def_rw("valid_lengths", &mlxboost::BatchDescriptor::valid_lengths)
+      .def_rw("destination_offsets", &mlxboost::BatchDescriptor::destination_offsets)
+      .def_rw("request_generations", &mlxboost::BatchDescriptor::request_generations)
+      .def_rw("layer_count", &mlxboost::BatchDescriptor::layer_count)
+      .def_rw("kv_heads", &mlxboost::BatchDescriptor::kv_heads)
+      .def_rw("head_dim", &mlxboost::BatchDescriptor::head_dim)
+      .def_rw("width", &mlxboost::BatchDescriptor::width)
+      .def_rw("history", &mlxboost::BatchDescriptor::history);
+  m.def("validate_batch_descriptor", &mlxboost::validate_batch_descriptor,
+        "descriptor"_a, "batch"_a, "width"_a, "kv_heads"_a, "head_dim"_a, "history"_a);
+  m.def("kv_scatter", &mlxboost::kv_scatter,
+        "delta"_a, "destinations"_a, "descriptor"_a, nb::kw_only(),
+        "stream"_a = nb::none());
   m.def("read_batch", [](const std::vector<int>& fds,
                          const std::vector<uint64_t>& offsets,
                          const std::vector<uint64_t>& nbytes,
