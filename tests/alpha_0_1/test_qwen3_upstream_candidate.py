@@ -276,22 +276,26 @@ def test_loader_keeps_strict_identity_weight_and_quantization_pipeline(
         sanitizer=lambda: lambda weights, config: weights,
         weight_contract=lambda: (
             lambda config: SimpleNamespace(
-                validate=lambda weights: events.append(("contract", weights))
+                validate=lambda weights, *, skip_experts=False: events.append(("contract", weights))
             )
         ),
     )
     monkeypatch.setattr(loading, "get_registration", lambda kind: registration)
     monkeypatch.setattr(conversion, "verify_conversion_manifest", lambda path: None)
     monkeypatch.setattr(loading, "_load_tokenizer", lambda *args: SimpleNamespace())
-    monkeypatch.setattr(loading, "_check_checkpoint_memory", lambda root: None)
+    monkeypatch.setattr(loading, "_check_checkpoint_memory", lambda root, *, extra_bytes=0: None)
     monkeypatch.setattr(loading, "_materialize_loaded_model", lambda model: None)
     monkeypatch.setattr(loading.ChatTemplate, "from_directory", lambda *args: None)
-    monkeypatch.setattr(loading, "_read_safetensors", lambda root: {"fixture": "packed-payload"})
+    monkeypatch.setattr(
+        loading, "_read_safetensors",
+        lambda root, *, skip_experts=False: {"fixture": "packed-payload"},
+    )
     monkeypatch.setattr(
         loading, "_prepare_quantized_model", lambda *args: events.append(("prepare", args[2]))
     )
     monkeypatch.setattr(
-        loading, "_validate_quantized_tensors", lambda *args: events.append(("validate", True))
+        loading, "_validate_quantized_tensors",
+        lambda model, weights, *, skip_experts=False: events.append(("validate", True)),
     )
     module = sys.modules["mlx_one.models.language.qwen3.upstream_model"]
     monkeypatch.setattr(module, "Qwen3UpstreamForCausalLM", Loaded)

@@ -1,3 +1,6 @@
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import mlx.core as mx
@@ -12,17 +15,34 @@ from mlx_one.models.language.inkling2.long_attention import _supported_gpu
 from mlx_one.models.language.inkling2.verify import VisitTape, same_bits
 
 
-@pytest.fixture
-def metal():
+@pytest.mark.parametrize("case", ["_check_rebind_views", "_check_panel_then_round"])
+def test_metal_replay_with_fresh_pipeline_cache(case):
     try:
-        ext = load_extension()
+        load_extension()
     except NativeKernelUnavailable as exc:
         pytest.skip(str(exc))
-    ext.install_replay()
-    return ext
+
+    # Reflection hooks need to be installed before MLX caches any pipelines.
+    command = """
+import runpy
+import sys
+
+from mlx_one.mlxboost.native.capabilities import load_extension
+
+metal = load_extension()
+metal.install_replay()
+runpy.run_path(sys.argv[1])[sys.argv[2]](metal)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", command, str(Path(__file__).resolve()), case],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_metal_rebinds_views_keeps_prior_output_and_rejects_other_shapes(metal):
+def _check_rebind_views(metal):
     def program(x):
         y = x * x + 1
         return [y, y[2:9:2]]
@@ -73,7 +93,7 @@ def test_global_replay_reads_only_live_history_and_panel(offset):
     assert same_bits(actual, want).item()
 
 
-def test_replay_panel_then_round_with_changing_anchor_and_partial_commits(metal):
+def _check_panel_then_round(metal):
     class Drafter:
         blocks = ()
 
