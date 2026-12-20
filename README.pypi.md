@@ -1,12 +1,10 @@
 <!-- Generated from README.md by scripts/release/pypi_readme.py. -->
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/docs/assets/mlx-one-readme-banner.png" alt="mlx-one black and orange logo" width="876">
+  <img src="https://raw.githubusercontent.com/SSusantAchary/mlx-one/main/docs/assets/mlx-one-readme-banner-black.png" alt="MLX-One. One stack. Native MLX. Built for Apple Silicon." width="876">
 </p>
 
 <h1 align="center">mlx-one</h1>
-
-<p align="center"><strong>One stack. Native MLX. Built for Apple Silicon.</strong></p>
 
 <p align="center">
   A unified, native MLX stack for language, vision-language, embeddings,
