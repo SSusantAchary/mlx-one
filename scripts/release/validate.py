@@ -141,6 +141,11 @@ def main():
     args = parser.parse_args()
     result = static(args.root)
     if args.evidence:
+        required = ("evidence-index.json", "release-gate-summary.json")
+        paths = (args.evidence / name for name in required)
+        missing = [str(path) for path in paths if not path.is_file()]
+        if missing:
+            parser.error("release evidence bundle is incomplete. Missing " + ", ".join(missing))
         result["evidence"] = evidence(args.root, args.evidence, publication=args.publication)
     elif args.publication:
         parser.error("publication requires an evidence bundle")

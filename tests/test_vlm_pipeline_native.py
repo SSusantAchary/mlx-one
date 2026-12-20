@@ -206,8 +206,9 @@ def test_positional_serve_command_warmup_and_dispatch(tmp_path, monkeypatch, fam
     data = "data:image/png;base64," + base64.b64encode(raw.getvalue()).decode()
     called = []
 
-    def run(app, host, port):
+    def run(app, host, port, *, log_level):
         assert (host, port) == ("127.0.0.1", 8086)
+        assert log_level == "info"
         with TestClient(app) as client:
             response = client.post(
                 "/v1/chat/completions",

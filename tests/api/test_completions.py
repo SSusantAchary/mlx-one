@@ -53,8 +53,10 @@ def test_raw_completion_shape_usage_and_stream_cleanup(tmp_path, streaming):
             assert result["object"] == "text_completion"
             assert result["choices"] == [{"index": 0, "text": "Hello", "logprobs": None,
                                           "finish_reason": "stop"}]
-            assert result["usage"] == {"prompt_tokens": 2, "completion_tokens": 1,
-                                       "total_tokens": 3}
+            assert result["usage"] == {
+                "prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3,
+                "prompt_tokens_details": {"cached_tokens": 0},
+            }
     assert engine.closed
 
 
