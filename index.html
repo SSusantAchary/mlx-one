@@ -330,6 +330,13 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#release-017" class="md-nav__link">
+    <span class="md-ellipsis"><span class="md-typeset">Release 0.1.7</span></span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#terminal-chat" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2473,6 +2480,13 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#release-017" class="md-nav__link">
+    <span class="md-ellipsis"><span class="md-typeset">Release 0.1.7</span></span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#terminal-chat" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2614,8 +2628,11 @@ checkpoint profiles across seven modalities. The model guide links to Hugging
 Face checkpoints for all eight. <a href="models/">Supported models and checkpoint links</a></p>
 <div class="insights-cards"><div class="insights-card"><strong>46</strong><span>Native model types</span></div><div class="insights-card"><strong>7</strong><span>Modality categories</span></div><div class="insights-card"><strong>50</strong><span>Verified checkpoint profiles</span></div><div class="insights-card"><strong>2,599</strong><span>Native regression tests passed</span></div></div>
 
-<p>Install MLX-One 0.1.5 from PyPI with the server and image extras.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"mlx-one[server,vision]==0.1.5"</span>
+<h2 id="release-017">Release 0.1.7<a class="headerlink" href="#release-017" title="Permanent link">&para;</a></h2>
+<p>MLX-One 0.1.7 adds a live terminal monitor and serving engine updates. Optional native paths include C++ top-k/top-p sampling, Metal KV scatter for continuous batching, and tiled FP16 paged prefill.</p>
+<p><a href="https://github.com/SSusantAchary/mlx-one/blob/main/docs/releases/0.1.7-github.md">0.1.7 release notes</a> · <a href="https://pypi.org/project/mlx-one/0.1.7/">PyPI package</a></p>
+<p>Install MLX-One 0.1.7. Add the <code>vision</code> extra for image workflows.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"mlx-one==0.1.7"</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Inspect a checkpoint without loading its weights.</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mlx-one<span class="w"> </span>inspect<span class="w"> </span>openai-community/gpt2
@@ -2632,19 +2649,25 @@ Face checkpoints for all eight. <a href="models/">Supported models and checkpoin
 <a class="md-button" href="models/">Supported models</a>
 <a class="md-button" href="reference/architecture/">How it works</a></p>
 <h2 id="terminal-chat">Terminal chat<a class="headerlink" href="#terminal-chat" title="Permanent link">&para;</a></h2>
-<p>The 0.1.6 candidate includes interactive terminal chat. With that build installed,
-run the following command. Add <code>--offline</code> when the checkpoint is already cached.</p>
+<p>Start interactive terminal chat. Add <code>--offline</code> when the checkpoint is already cached.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mlx-one<span class="w"> </span>chat<span class="w"> </span>LiquidAI/LFM2-350M
 </code></pre></div>
+<p>With the server running on port 8888, open the monitor in a second terminal.</p>
+<pre><code>mlx-one monitor --url http://127.0.0.1:8888
+</code></pre>
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
+    <td width="33%" align="center" valign="top">
       <a href="assets/repository/docs/assets/mlx-one-terminal-chat.png"><img src="assets/repository/docs/assets/mlx-one-terminal-chat.png" alt="MLX-ONE terminal chat with gray MLX, orange ONE, and live timings" width="100%"></a><br>
       <strong>Terminal chat</strong> · <code>mlx-one chat</code>
     </td>
-    <td width="50%" align="center" valign="top">
+    <td width="33%" align="center" valign="top">
       <a href="assets/repository/docs/assets/mlx-one-image-generation.png"><img src="assets/repository/docs/assets/mlx-one-image-generation.png" alt="MLX-One Web UI displaying a generated image" width="100%"></a><br>
       <strong>Bundled Web UI</strong> · <code>mlx-one serve</code>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="assets/repository/docs/assets/mlx-one-monitor.png"><img src="assets/repository/docs/assets/mlx-one-monitor.png" alt="MLX-One terminal monitor showing inference metrics and recent requests" width="100%"></a><br>
+      <strong>Terminal monitor</strong> · <code>mlx-one monitor</code>
     </td>
   </tr>
 </table>
