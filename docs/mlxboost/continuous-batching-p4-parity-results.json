@@ -1,0 +1,522 @@
+{
+  "schema_version": 1,
+  "work_package": "continuous_batching_p4_parity_and_native_kv_scatter",
+  "date": "2026-12-18",
+  "model": {
+    "model_id": "Qwen/Qwen2.5-0.5B",
+    "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "dtype": "float16",
+    "cache_type": "f16",
+    "note": "Original Hub checkpoint downloaded at the pinned revision; local calibration copies were not used for these receipts."
+  },
+  "hardware": "Apple M4 (fanless MacBook Air), MLX 0.32.2",
+  "base_revision": "fef6225",
+  "commands": {
+    "before": "PARITY_PREFIX_CHARS=0 PARALLELS='1 2 4' MAX_NEW_TOKENS=128 bash scripts/qualification/qwen25_batching_matrix.sh",
+    "after_rope_fix": "same matrix after the RoPE native fast-path and staging sync fixes",
+    "after_native_scatter": "MLX_ONE_APPEND_ONLY_SCATTER=1 MLX_ONE_NATIVE_KV_SCATTER=1 same matrix",
+    "native_build": "MLX_ONE_BUILD_NATIVE=1 python setup.py build_ext --inplace"
+  },
+  "before": {
+    "p4": {
+      "path": "local/qualification/repro-before/target-p4.json",
+      "sha256": "b2f5fd26c62beacac06e463655d28add4178c26ede0c7b2a6aeed6e37cf8782b",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": true,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": false,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": false,
+            "repeatable_throughput_improvement": true
+          },
+          "context_tokens": 2048,
+          "parallel": 4,
+          "qualification_promoted": false,
+          "status": "failed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 38.663983525700466,
+          "ttft_p95_ms": 16360.764267091872,
+          "client_ttft_p95_ms": 16360.764267091872,
+          "model_token_gap_p95_ms": 94.85735798953101,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 37.37939084351869,
+          "ttft_p95_ms": 17157.593491999432,
+          "client_ttft_p95_ms": 17157.593491999432,
+          "model_token_gap_p95_ms": 94.37284189043567,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 36.704093269382945,
+          "ttft_p95_ms": 17187.873758911155,
+          "client_ttft_p95_ms": 17187.873758911155,
+          "model_token_gap_p95_ms": 96.16105879540555,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p4_reference": {
+      "path": "local/qualification/repro-before/reference-p4.json",
+      "sha256": "3a48e0c6c05d55d259787a76264fefc68c0f620becb2b1279573f91917a454fe",
+      "aggregate_output_tokens_per_second_by_group": [
+        34.85030850857157,
+        34.42817573849172,
+        34.29319503475274
+      ]
+    },
+    "p4_parity": {
+      "path": "local/qualification/repro-before/parity-p4.json",
+      "sha256": "360973c0941207fbad75b61b5f9151589bf55df922771c49e1da36cbd1196c52",
+      "entries": 21
+    },
+    "mismatch": {
+      "key": "2048:mixed:2:request-07",
+      "first_difference_char": 64,
+      "reference_prefix": "<p>The project identifier is",
+      "target_prefix": "<h1>Project Identifier</h1>",
+      "first_divergent_token_index": 16,
+      "reference_token": 7926,
+      "target_token": 9969,
+      "top_two_margin": 0.0,
+      "first_layer_max_abs_diff": 0.000244140625,
+      "first_layer": 1,
+      "note": "Teacher-forced exact batch [2068, 561, 2067, 561] showed a top-two tie at the divergence step; the batched path broke the tie differently."
+    }
+  },
+  "after_rope_fix": {
+    "p1": {
+      "path": "local/qualification/repro-rope-fix/target-p1.json",
+      "sha256": "c5fc001a620f557ebc7e0a925147021d022589961cf5fd971a52491254cec0fe",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": false,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": true,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": true,
+            "repeatable_throughput_improvement": false
+          },
+          "context_tokens": 2048,
+          "parallel": 1,
+          "qualification_promoted": false,
+          "status": "failed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 29.31670099151727,
+          "ttft_p95_ms": 583.4271249477752,
+          "client_ttft_p95_ms": 583.4271249477752,
+          "model_token_gap_p95_ms": 34.273540950380266,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 33.52995508571779,
+          "ttft_p95_ms": 571.8242500443012,
+          "client_ttft_p95_ms": 571.8242500443012,
+          "model_token_gap_p95_ms": 29.233750014100224,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 33.18047129924835,
+          "ttft_p95_ms": 603.481209021993,
+          "client_ttft_p95_ms": 603.481209021993,
+          "model_token_gap_p95_ms": 28.604624967556447,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p2": {
+      "path": "local/qualification/repro-rope-fix/target-p2.json",
+      "sha256": "917439bcb3dbfdb91fd1b3ccfd577fdd58b959208879ce0e908d6b903318eb88",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": true,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": true,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": true,
+            "repeatable_throughput_improvement": true
+          },
+          "context_tokens": 2048,
+          "parallel": 2,
+          "qualification_promoted": false,
+          "status": "passed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 38.23053106726857,
+          "ttft_p95_ms": 6401.760924997507,
+          "client_ttft_p95_ms": 6401.760924997507,
+          "model_token_gap_p95_ms": 65.43157894047908,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 37.85457254666556,
+          "ttft_p95_ms": 6376.063425611937,
+          "client_ttft_p95_ms": 6376.063425611937,
+          "model_token_gap_p95_ms": 54.49116248637438,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 39.239475438888064,
+          "ttft_p95_ms": 6232.803625025554,
+          "client_ttft_p95_ms": 6232.803625025554,
+          "model_token_gap_p95_ms": 49.29421641281806,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p4": {
+      "path": "local/qualification/repro-rope-fix/target-p4.json",
+      "sha256": "f5e729bd44b8ea990be82d6c95020b0a4222591e79daad49eadf428c27d0fd2d",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": true,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": false,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": true,
+            "repeatable_throughput_improvement": true
+          },
+          "context_tokens": 2048,
+          "parallel": 4,
+          "qualification_promoted": false,
+          "status": "failed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 49.92320662202071,
+          "ttft_p95_ms": 13127.280195505591,
+          "client_ttft_p95_ms": 13127.280195505591,
+          "model_token_gap_p95_ms": 82.99734537722543,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 45.5400332248024,
+          "ttft_p95_ms": 14535.113924887264,
+          "client_ttft_p95_ms": 14535.113924887264,
+          "model_token_gap_p95_ms": 90.70586689049378,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 51.010177040775964,
+          "ttft_p95_ms": 13264.596683200216,
+          "client_ttft_p95_ms": 13264.596683200216,
+          "model_token_gap_p95_ms": 72.52292500343174,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p4_reference": {
+      "path": "local/qualification/repro-rope-fix/reference-p4.json",
+      "sha256": "ce1e9aa145e7cd43f31fe62b4d049db00e5f5188ceae7717f888eee026f7f0ae",
+      "aggregate_output_tokens_per_second_by_group": [
+        36.974915387212306,
+        36.19320490316778,
+        35.246052670290204
+      ]
+    },
+    "p4_parity": {
+      "path": "local/qualification/repro-rope-fix/parity-p4.json",
+      "sha256": "360973c0941207fbad75b61b5f9151589bf55df922771c49e1da36cbd1196c52",
+      "entries": 21
+    },
+    "mismatches": {
+      "p1": 0,
+      "p2": 0,
+      "p4": 0
+    }
+  },
+  "after_native_scatter": {
+    "p1": {
+      "path": "local/qualification/repro-native-scatter/target-p1.json",
+      "sha256": "e7ad191006d31185ec2e2db28eb953b3cf3bd65c8fa873e9a17a69f0f50c5f9d",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": false,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": true,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": true,
+            "repeatable_throughput_improvement": false
+          },
+          "context_tokens": 2048,
+          "parallel": 1,
+          "qualification_promoted": false,
+          "status": "failed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 41.12529516877061,
+          "ttft_p95_ms": 472.66316699096933,
+          "client_ttft_p95_ms": 472.66316699096933,
+          "model_token_gap_p95_ms": 26.891500048805028,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 41.55524396314781,
+          "ttft_p95_ms": 448.66175000788644,
+          "client_ttft_p95_ms": 448.66175000788644,
+          "model_token_gap_p95_ms": 25.983500003349036,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 41.98588134543965,
+          "ttft_p95_ms": 451.06750004924834,
+          "client_ttft_p95_ms": 451.06750004924834,
+          "model_token_gap_p95_ms": 25.85554198594764,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p2": {
+      "path": "local/qualification/repro-native-scatter/target-p2.json",
+      "sha256": "bcb7edcb46dcb69a52da332f0d3a55e1fa8b78221f684bde4b6a98271ff1955d",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": true,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": true,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": true,
+            "repeatable_throughput_improvement": true
+          },
+          "context_tokens": 2048,
+          "parallel": 2,
+          "qualification_promoted": false,
+          "status": "passed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 46.994686005540835,
+          "ttft_p95_ms": 5093.270557693904,
+          "client_ttft_p95_ms": 5093.270557693904,
+          "model_token_gap_p95_ms": 32.575849670683965,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 50.502903095488755,
+          "ttft_p95_ms": 4451.870933600003,
+          "client_ttft_p95_ms": 4451.870933600003,
+          "model_token_gap_p95_ms": 34.93019158486277,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 51.136904730077,
+          "ttft_p95_ms": 4456.703362788539,
+          "client_ttft_p95_ms": 4456.703362788539,
+          "model_token_gap_p95_ms": 30.351642018649727,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p4": {
+      "path": "local/qualification/repro-native-scatter/target-p4.json",
+      "sha256": "cf010a3777960fc40e45d08d38e4509ab9e4a71a016ba49651c288800e1fe085",
+      "gates": [
+        {
+          "checks": {
+            "actual_batched_decode": true,
+            "dynamic_membership": true,
+            "fairness": true,
+            "latency_budget": true,
+            "no_failures": true,
+            "observed_cancellation": true,
+            "parity": true,
+            "repeatable_throughput_improvement": true
+          },
+          "context_tokens": 2048,
+          "parallel": 4,
+          "qualification_promoted": false,
+          "status": "passed",
+          "workload": "mixed"
+        }
+      ],
+      "runs": [
+        {
+          "run": 0,
+          "aggregate_output_tokens_per_second": 77.81929772360726,
+          "ttft_p95_ms": 7941.682658222271,
+          "client_ttft_p95_ms": 7941.682658222271,
+          "model_token_gap_p95_ms": 44.9403214850463,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 1,
+          "aggregate_output_tokens_per_second": 78.01471926805279,
+          "ttft_p95_ms": 7912.208816787461,
+          "client_ttft_p95_ms": 7912.208816787461,
+          "model_token_gap_p95_ms": 45.89364567073062,
+          "starved_requests": 0,
+          "failed": 0
+        },
+        {
+          "run": 2,
+          "aggregate_output_tokens_per_second": 77.03941235511375,
+          "ttft_p95_ms": 8143.366024881834,
+          "client_ttft_p95_ms": 8143.366024881834,
+          "model_token_gap_p95_ms": 45.7676874299068,
+          "starved_requests": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "p1_reference": {
+      "path": "local/qualification/repro-native-scatter/reference-p1.json",
+      "sha256": "5b1410067285059b202def1438138954651804318c5a249419fcfbe8571e17eb",
+      "aggregate_output_tokens_per_second_by_group": [
+        43.06683714253035,
+        40.58542841831465,
+        43.05858170096362
+      ]
+    },
+    "p2_reference": {
+      "path": "local/qualification/repro-native-scatter/reference-p2.json",
+      "sha256": "eafbf28e28b8e39fc3d2d9b129f5308d6a8a1d08f2ab9e0e6e0907f84025c6de",
+      "aggregate_output_tokens_per_second_by_group": [
+        46.33235216572594,
+        46.18152731667517,
+        48.14705640895424
+      ]
+    },
+    "p4_reference": {
+      "path": "local/qualification/repro-native-scatter/reference-p4.json",
+      "sha256": "0f87235546cf182007cd18fdc747ea19248d34180c0fad5183afe583b112b25b",
+      "aggregate_output_tokens_per_second_by_group": [
+        45.25149661750304,
+        44.946155346090414,
+        46.00895832259786
+      ]
+    },
+    "p4_parity": {
+      "path": "local/qualification/repro-native-scatter/parity-p4.json",
+      "sha256": "360973c0941207fbad75b61b5f9151589bf55df922771c49e1da36cbd1196c52",
+      "entries": 21
+    },
+    "mismatches": {
+      "p1": 0,
+      "p2": 0,
+      "p4": 0
+    },
+    "p4_decode_trace_sample": {
+      "scatter_mode": "native-metal-append",
+      "history_scatter_bytes": 0,
+      "scatter_payload_bytes": 24576,
+      "commit_time_ms": 0.23858400527387857,
+      "stage_eval_time_ms": 0.974083028268069
+    }
+  },
+  "native": {
+    "extension": "src/mlx_one/mlxboost/native/_ext.cpython-312-darwin.so",
+    "binary_sha256": "d6248307c41175047adf42d6490b5e4c28f7cf236c97695ef7405ffd6da725c8",
+    "metallib_sha256": "8a925273a4cdfc42e09ec6174e08137fd7d1e35e0f1ab7c8bbd1ff9bb0937528",
+    "kernels": [
+      "mlxboost_kv_scatter_f16",
+      "mlxboost_kv_scatter_f32"
+    ],
+    "descriptor_fields": [
+      "row_indices",
+      "logical_positions",
+      "valid_lengths",
+      "destination_offsets",
+      "request_generations",
+      "layer_count",
+      "kv_heads",
+      "head_dim",
+      "width",
+      "history"
+    ]
+  },
+  "tests": {
+    "cpu": {
+      "command": "pytest -q tests/test_dense_batching.py tests/test_state_transactions.py tests/test_paged_tiled_prefill.py tests/test_paged_hybrid.py tests/test_gate_d_quality.py",
+      "result": "105 passed, 1 skipped"
+    },
+    "native_gpu": {
+      "command": "MLXBOOST_PHASE0_GPU_TESTS=1 pytest -q tests/native/test_gpu.py",
+      "result": "59 passed"
+    },
+    "mlx_runtime": {
+      "command": "MLX_ONE_RUN_MLX_TESTS=1 pytest -q tests/test_runtime_causal_native.py tests/models/test_new_language_native.py -k 'qwen2 or rope or native_kv_scatter'",
+      "result": "12 passed, 2 skipped, 26 deselected"
+    }
+  },
+  "open_gates": [
+    "p1 is the single-request latency baseline and is expected to fail actual_batched_decode.",
+    "p4 latency budget is sensitive to host background load; the native-scatter run passed at 7.9-8.1 s TTFT p95.",
+    "Paged KV Gate C paired pass, KV compression Gate D, and speculative decoding/MTP are not started in this delivery."
+  ],
+  "source_diff_sha256": "a6826d1f66b2e5616abd1f68dd08b0367b7ffef27c6e14851fe1541bec12d72a",
+  "evidence_scope": "Historical serving receipts captured before the rollback and explicit RoPE position fixes. Parity compared complete response text. Raw run paths refer to local artifacts."
+}

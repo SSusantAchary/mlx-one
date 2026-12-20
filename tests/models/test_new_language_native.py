@@ -87,6 +87,31 @@ def test_rope_preserves_input_precision(dtype):
     assert apply_rope(values, offset=5, theta=10000).dtype == dtype
 
 
+def test_rope_contiguous_positions_match_per_row_native_kernel():
+    mx.random.seed(23)
+    values = mx.random.normal((4, 2, 1, 8)).astype(mx.float16)
+    offsets = mx.array([[5], [17], [5], [33]])
+    actual = apply_rope(values, offset=0, theta=10000, position_ids=offsets,
+                        contiguous_positions=True)
+    expected = mx.concatenate([
+        mx.fast.rope(values[i:i + 1], 8, traditional=False, base=10000, scale=1.0,
+                     offset=int(offsets[i, 0].item()))
+        for i in range(4)], axis=0)
+    assert mx.array_equal(actual, expected).item()
+
+
+def test_rope_noncontiguous_positions_keep_manual_path():
+    mx.random.seed(29)
+    values = mx.random.normal((1, 2, 3, 8)).astype(mx.float16)
+    positions = mx.array([[1, 4, 9]])
+    actual = apply_rope(values, offset=0, theta=10000, position_ids=positions)
+    expected = mx.concatenate([
+        mx.fast.rope(values[:, :, i:i + 1], 8, traditional=False, base=10000, scale=1.0,
+                     offset=int(positions[0, i].item()))
+        for i in range(3)], axis=2)
+    assert mx.allclose(actual, expected, atol=1e-3, rtol=1e-3).item()
+
+
 @pytest.mark.usefixtures("upstream_snapshot")
 @pytest.mark.parametrize("offset", [0, 4096, 8192, 32768])
 @pytest.mark.parametrize("factor", [8.0, 32.0])

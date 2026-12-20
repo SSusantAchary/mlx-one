@@ -25,7 +25,7 @@ execute_process(COMMAND "${Python_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/buil
     "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/_build_info.json"
     OUTPUT_VARIABLE BUILD_IDENTITY OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/build_identity.h" "${BUILD_IDENTITY}")
-add_library(mlxboost_ops SHARED axpby.cpp gemv.cpp sampling.cpp hybrid_decode.cpp reader.cpp)
+add_library(mlxboost_ops SHARED axpby.cpp gemv.cpp sampling.cpp hybrid_decode.cpp kv_scatter.cpp reader.cpp)
 target_include_directories(mlxboost_ops PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(mlxboost_ops PRIVATE -fno-fast-math -ffp-contract=off)
 target_link_libraries(mlxboost_ops PUBLIC mlx)
@@ -33,6 +33,7 @@ set_target_properties(mlxboost_ops PROPERTIES INSTALL_NAME_DIR "@rpath"
     BUILD_WITH_INSTALL_NAME_DIR ON)
 mlx_build_metallib(TARGET mlxboost_metallib TITLE mlxboost
     SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/axpby.metal" "${CMAKE_CURRENT_SOURCE_DIR}/gemv.metal"
+    "${CMAKE_CURRENT_SOURCE_DIR}/kv_scatter.metal"
     INCLUDE_DIRS ${MLX_INCLUDE_DIRS}
     OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
 add_dependencies(mlxboost_ops mlxboost_metallib)

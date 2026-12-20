@@ -216,15 +216,14 @@ class QuantizedKVCache:
 
         required = previous + int(values.shape[2])
         if current is None or required > int(current.shape[2]):
-            chunks = (int(values.shape[2]) + self.step - 1) // self.step
-            shape = (*values.shape[:2], chunks * self.step, *values.shape[3:])
-            extension = mx.zeros(shape, dtype=values.dtype)
-            if current is None:
-                current = extension
-            else:
-                if previous % self.step:
-                    current = current[:, :, :previous, :]
-                current = mx.concatenate((current, extension), axis=2)
+            # Allocate the minimal capacity and copy the retained history. This
+            # matches the dense cache and keeps the transient peak within the
+            # execution forecast (no concatenate temporary).
+            capacity = ((required + self.step - 1) // self.step) * self.step
+            new = mx.zeros((*values.shape[:2], capacity, *values.shape[3:]), dtype=values.dtype)
+            if current is not None and previous:
+                new[:, :, :previous, :] = current[:, :, :previous, :]
+            current = new
         current[:, :, previous:required, :] = values
         return current
 

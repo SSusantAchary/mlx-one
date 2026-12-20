@@ -1,6 +1,7 @@
 """Opt-in tiny native causal parity; checkpoint/performance gates remain separate."""
 import json
 import os
+import threading
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -117,6 +118,130 @@ def test_tiny_native_causal_ragged_prefill_decode(family,size,tmp_path,monkeypat
             'calls':calls,'telemetry':telemetry,'parity_passed':True,
             'cleanup_passed':all(c.offset==0 for r in requests for c in r.cache),
             'qualification_promoted':False},indent=2)+'\n')
+
+
+def test_tiny_native_causal_native_kv_scatter_matches_full_history(tmp_path, monkeypatch):
+    from mlx_one.mlxboost.native import native_status
+
+    if not native_status()["loadable"]:
+        pytest.skip("native extension unavailable")
+    mx.random.seed(19)
+    bundle = tiny_bundle("qwen2", tmp_path)
+    prompts = [(1, 2, 3, 4, 5), (3, 4), (5,), (6, 7, 8)]
+    tokens = [(9, 10, 11), (12, 13, 14), (15, 16, 17), (18, 19, 20)]
+
+    def run(env):
+        for key, value in env.items():
+            monkeypatch.setenv(key, value)
+        runner = BatchedDenseRunner(bundle)
+        requests = tuple(
+            ForwardRequest(bundle, prompt, bundle.model.make_cache(), "prefill", prompt,
+                           request_id=str(i), generation=1)
+            for i, prompt in enumerate(prompts))
+        outputs = []
+        traces = []
+        try:
+            output = runner.execute(requests)
+            mx.eval(*output.logits)
+            outputs.append(output.logits)
+            traces.append(runner.last_trace)
+            for step in range(3):
+                requests = tuple(replace(r, token_ids=(tokens[i][step],), phase="decode")
+                                 for i, r in enumerate(requests))
+                output = runner.execute(requests)
+                mx.eval(*output.logits)
+                outputs.append(output.logits)
+                traces.append(runner.last_trace)
+            offsets = [request.cache[0].offset for request in requests]
+            return outputs, traces, offsets
+        finally:
+            for request in requests:
+                for cache in request.cache:
+                    cache.release()
+
+    monkeypatch.delenv("MLX_ONE_APPEND_ONLY_SCATTER", raising=False)
+    monkeypatch.delenv("MLX_ONE_NATIVE_KV_SCATTER", raising=False)
+    reference, _, _ = run({})
+    native, traces, offsets = run({"MLX_ONE_APPEND_ONLY_SCATTER": "1",
+                                   "MLX_ONE_NATIVE_KV_SCATTER": "1"})
+    assert traces[1]["scatter_mode"] == "native-metal-append"
+    for step, (expected, actual) in enumerate(zip(reference, native, strict=True)):
+        for row in range(len(prompts)):
+            mx.eval(expected[row], actual[row])
+            assert bool(mx.allclose(expected[row], actual[row], atol=1e-4, rtol=1e-4).item()), step
+    assert all(offset == len(prompts[i]) + 3
+               for i, offset in enumerate(offsets))
+
+
+def test_adapter_preserves_explicit_noncontiguous_rope_positions(tmp_path):
+    mx.random.seed(19)
+    bundle = tiny_bundle("qwen2", tmp_path)
+    adapter = BatchedDenseRunner(bundle).adapter
+    ids = mx.array([[1, 2, 3], [4, 5, 6]])
+    positions = mx.array([[0, 7, 15], [1, 9, 16]])
+    expected = bundle.model(ids, position_ids=positions).logits
+    actual = adapter.forward(ids, cache=None, position_ids=positions).logits
+    assert mx.array_equal(actual, expected).item()
+
+
+@pytest.mark.parametrize("cancel", [False, True], ids=["rejected-commit", "cancelled-row"])
+def test_native_scatter_restores_uncommitted_kv(tmp_path, monkeypatch, cancel):
+    import numpy as np
+
+    from mlx_one.engine.transactions import commit_evaluated, component_tensors
+    from mlx_one.mlxboost.native import native_status
+
+    if not native_status()["loadable"]:
+        pytest.skip("native extension unavailable")
+    mx.random.seed(19)
+    bundle = tiny_bundle("qwen2", tmp_path)
+    runner = BatchedDenseRunner(bundle)
+    monkeypatch.setenv("MLX_ONE_APPEND_ONLY_SCATTER", "1")
+    monkeypatch.setenv("MLX_ONE_NATIVE_KV_SCATTER", "1")
+    monkeypatch.setenv("MLX_ONE_TAIL_SNAPSHOT", "0")
+    requests = tuple(
+        ForwardRequest(bundle, prompt, runner.make_cache().entries, "prefill", prompt,
+                       request_id=str(i), cancel=threading.Event())
+        for i, prompt in enumerate(((1, 2, 3), (4, 5)))
+    )
+    runner.execute(requests)
+    requests = tuple(replace(r, phase="decode", token_ids=(9 + i,))
+                     for i, r in enumerate(requests))
+
+    def cache_bytes(request):
+        return [(layer.offset, tuple(np.array(t).tobytes() for t in component_tensors(layer)))
+                for layer in request.cache]
+
+    before = [cache_bytes(request) for request in requests]
+    clean_requests = tuple(replace(r, cache=tuple(layer.clone() for layer in r.cache))
+                           for r in requests)
+    clean = runner.execute(clean_requests)
+
+    def fail_or_cancel_after_scatter(requests, drafts, **kwargs):
+        assert cache_bytes(requests[0]) != before[0]
+        if cancel:
+            requests[0].cancel.set()
+            return commit_evaluated(requests, drafts, **kwargs)
+        raise RuntimeError("reject after native scatter")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("mlx_one.engine.batching.commit_evaluated", fail_or_cancel_after_scatter)
+        if cancel:
+            runner.execute(requests)
+        else:
+            with pytest.raises(RuntimeError, match="reject after native scatter"):
+                runner.execute(requests)
+
+    assert cache_bytes(requests[0]) == before[0]
+    if cancel:
+        assert runner.last_trace["scatter_mode"] == "native-metal-append"
+        assert cache_bytes(requests[1]) == cache_bytes(clean_requests[1])
+    else:
+        assert cache_bytes(requests[1]) == before[1]
+        retried = runner.execute(requests)
+        assert runner.last_trace["scatter_mode"] == "native-metal-append"
+        for actual, expected in zip(retried.logits, clean.logits, strict=True):
+            assert mx.array_equal(actual, expected).item()
 
 
 def test_gpt2_legal_rows_can_have_padded_extent_beyond_context(tmp_path):

@@ -224,6 +224,15 @@ Downloaded qualification weights were removed after recording results.
 
 Task availability varies by checkpoint and interface.
 
+## Version 0.1.7
+
+This serving-engine update adds the terminal monitor, opt-in C++ sampling and
+LFM2 decode attention, tiled Metal paged prefill, and experimental GPT-OSS SSD
+expert streaming. Continuous batching uses native RoPE for contiguous token
+positions and supports opt-in C++ and Metal KV scatter with rollback. The
+[release notes](docs/releases/0.1.7-github.md) describe build options and
+qualification scope.
+
 ## Version 0.1.6
 
 The default install includes HTTP serving and the bundled Web UI. Image
@@ -728,7 +737,7 @@ author = {Achary, S. Susant},
 title  = {mlx-one: Unified Native MLX Stack for Apple Silicon},
 year   = {2026},
 url    = {https://github.com/SSusantAchary/mlx-one},
-note   = {Version 0.1.6. Native GPU-accelerated machine learning workflows on Apple Silicon}
+note   = {Version 0.1.7. Native GPU-accelerated machine learning workflows on Apple Silicon}
 }
 ```
 

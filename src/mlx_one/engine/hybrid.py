@@ -256,7 +256,7 @@ class HybridRunner(BatchedDenseRunner):
                 positions = mx.array([list(range(r.cache[0].offset, r.cache[0].offset + width))
                                       for r in requests])
                 output = self.adapter.forward(ids, cache=tuple(packed), attention_mask=mask,
-                                            position_ids=positions)
+                                            position_ids=positions, contiguous_positions=True)
                 for layer, component in enumerate(packed):
                     if isinstance(component,CompoundLinearComponent):
                         for row,draft in enumerate(drafts):

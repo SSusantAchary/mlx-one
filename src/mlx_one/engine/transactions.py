@@ -27,13 +27,15 @@ def release_all(bundles):
         raise error
 
 
-def commit_evaluated(requests, drafts, *, specs=None):
+def commit_evaluated(requests, drafts, *, specs=None, timings=None):
     """Drafts receive old ownership after success; caller releases every draft.
 
     Component object identities stay stable for existing generation iterators.
     Swapping dictionaries transfers page/carry ownership without early releases.
     Failure restores all layer dictionaries and reservation counters.
     """
+    import time
+
     import mlx.core as mx
 
     from mlx_one.engine.batching import request_cancelled
@@ -41,6 +43,7 @@ def commit_evaluated(requests, drafts, *, specs=None):
     if len(requests) != len(drafts) or len({r.request_id for r in requests}) != len(requests):
         raise ValueError('transaction request mapping mismatch')
     journal, accounts = [], []
+    pending = []
     for request, draft in zip(requests, drafts, strict=True):
         first = requests[0]
         if (request.bundle is not first.bundle or request.model_epoch != first.model_epoch
@@ -75,7 +78,15 @@ def commit_evaluated(requests, drafts, *, specs=None):
                             raise ValueError("transaction attention layout mismatch")
             if not hasattr(original, '__dict__'):
                 raise ValueError('component lacks transactional adoption contract')
-        mx.eval(*(tensor for c in draft.entries for tensor in component_tensors(c)))
+        pending.extend(tensor for c in draft.entries for tensor in component_tensors(c))
+    # One batch-wide evaluation: per-request evals serialize the same GPU work.
+    eval_started = time.perf_counter()
+    if pending:
+        mx.eval(*pending)
+    if timings is not None:
+        timings["eval_ms"] = timings.get("eval_ms", 0.0) + (
+            time.perf_counter() - eval_started
+        ) * 1000.0
     # Recheck cancellation and epochs after evaluation, before any adoption.
     active = []
     for request, draft in zip(requests, drafts, strict=True):

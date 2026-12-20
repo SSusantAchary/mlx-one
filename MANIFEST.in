@@ -1,4 +1,4 @@
-include LICENSE README.md pyproject.toml
+include LICENSE README.md README.pypi.md pyproject.toml
 include setup.py
 recursive-include src/mlx_one/mlxboost/native/_build *.cpp *.mm *.h *.metal CMakeLists.txt
 recursive-include src/mlx_one/metal_sources *.metal
