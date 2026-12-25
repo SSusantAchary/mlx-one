@@ -330,6 +330,12 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#downloads" class="md-nav__link">
+    <span class="md-ellipsis"><span class="md-typeset">Downloads</span></span>
+  </a>
+
+</li>
+<li class="md-nav__item">
   <a href="#preview-018" class="md-nav__link">
     <span class="md-ellipsis"><span class="md-typeset">0.1.8 preview</span></span>
   </a>
@@ -2486,6 +2492,12 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#downloads" class="md-nav__link">
+    <span class="md-ellipsis"><span class="md-typeset">Downloads</span></span>
+  </a>
+
+</li>
+<li class="md-nav__item">
   <a href="#preview-018" class="md-nav__link">
     <span class="md-ellipsis"><span class="md-typeset">0.1.8 preview</span></span>
   </a>
@@ -2640,8 +2652,20 @@ checkpoint profiles across seven modalities. The model guide links to Hugging
 Face checkpoints for all eight. <a href="models/">Supported models and checkpoint links</a></p>
 <div class="insights-cards"><div class="insights-card"><strong>46</strong><span>Native model types</span></div><div class="insights-card"><strong>7</strong><span>Modality categories</span></div><div class="insights-card"><strong>50</strong><span>Verified checkpoint profiles</span></div><div class="insights-card"><strong>2,599</strong><span>Native regression tests passed</span></div></div>
 
+<h2 id="downloads">Downloads<a class="headerlink" href="#downloads" title="Permanent link">&para;</a></h2>
+<p><strong>Stable · MLX-One 0.1.7</strong> for Apple Silicon. Use macOS 15 or later with Python 3.10+. Install in a virtual environment or download the Python wheel below.</p>
+<pre><code>python -m pip install --upgrade "mlx-one==0.1.7"
+mlx-one --version</code></pre>
+<p><a class="md-button md-button--primary" href="https://files.pythonhosted.org/packages/62/57/06e1d7fc5d654d7869ee21fea0de81f4e49f0134f45d732086ea6dfa0227/mlx_one-0.1.7-py3-none-any.whl">Download wheel · 0.1.7</a>
+<a class="md-button" href="https://files.pythonhosted.org/packages/e2/83/3065ddc187734d7caa128071cc2f9093c079502e19c5b11ad4a3cd0f1ecc/mlx_one-0.1.7.tar.gz">Source archive</a></p>
+<p><a href="https://github.com/SSusantAchary/mlx-one/releases/download/v0.1.7/SHA256SUMS">SHA256SUMS</a> · <a href="https://pypi.org/project/mlx-one/0.1.7/#files">PyPI files</a> · <a href="https://github.com/SSusantAchary/mlx-one/releases/tag/v0.1.7">GitHub release</a> · <a href="https://github.com/SSusantAchary/mlx-one/releases">All releases</a></p>
+<p>For the wheel and source archive, download all three files into one folder and run <code>shasum -a 256 -c SHA256SUMS</code> there. The model weights download separately.</p>
 <h2 id="preview-018">0.1.8 preview · LFM3 and video<a class="headerlink" href="#preview-018" title="Permanent link">&para;</a></h2>
-<p>Install the 0.1.8 candidate from its source checkout with <code>python -m pip install ".[vision]"</code>. Video export requires FFmpeg.</p>
+<p><strong>0.1.8 is a source preview.</strong> To try LFM3 and video in a separate environment, install this pinned revision. Video export requires FFmpeg.</p>
+<pre><code>python3 -m venv .venv-018
+source .venv-018/bin/activate
+python -m pip install "mlx-one[vision] @ git+https://github.com/SSusantAchary/mlx-one.git@e72a8335ea5c91122c5b55ed029149a86265080f"
+mlx-one --version</code></pre>
 <p><strong>LFM3 and DSpark.</strong> Run the 1.7B text model or supply one image to the 2B vision model. Compare the generated tokens and decode time with the same prompt using <code>--plain</code>.</p>
 <pre><code>mlx-one dspark LiquidAI/LFM3-1.7B-MLX-4bit &quot;Write a Python iterator&quot; --plain --json-output
 mlx-one dspark LiquidAI/LFM3-1.7B-MLX-4bit &quot;Write a Python iterator&quot; --json-output
