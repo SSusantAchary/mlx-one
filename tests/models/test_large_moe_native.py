@@ -167,12 +167,19 @@ def test_attention_sinks_window_boundary_and_yarn(mx):
     ramp = np.clip((np.arange(dims // 2) - low) / (high - low), 0, 1)
     expected = base ** (np.arange(0, dims, 2) / dims) / (1 - ramp + ramp / factor)
     np.testing.assert_allclose(np.array(rope._freqs), expected, rtol=1e-6)
-    x = mx.random.normal((1, 2, 2, 32))
-    np.testing.assert_allclose(
-        np.array(rope(x, offset=12)),
-        np.array(rope(x, position_ids=mx.array([[12, 13]]))),
-        atol=1e-6,
-    )
+    # Exercise both signs at a fixed scale. Unbounded random magnitudes amplify
+    # float32 rounding differences between the fused and explicit rotations.
+    x = np.linspace(-1, 1, 128, dtype=np.float32).reshape(1, 2, 2, 32)
+    positions = np.array([[12, 13]], dtype=np.int32)
+    angles = positions[:, None, :, None] / expected
+    left, right = np.split(x.astype(np.float64) * rope.mscale, 2, axis=-1)
+    cos, sin = np.cos(angles), np.sin(angles)
+    reference = np.concatenate((left * cos - right * sin, right * cos + left * sin), axis=-1)
+    by_offset = np.array(rope(mx.array(x), offset=12))
+    by_position = np.array(rope(mx.array(x), position_ids=mx.array(positions)))
+    np.testing.assert_allclose(by_offset, reference, atol=1e-6)
+    np.testing.assert_allclose(by_position, reference, atol=1e-6)
+    np.testing.assert_allclose(by_offset, by_position, atol=1e-6)
 
 
 def write_checkpoint(mx, root, family, dtype="float32"):
