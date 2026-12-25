@@ -330,6 +330,12 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#preview-018" class="md-nav__link">
+    <span class="md-ellipsis"><span class="md-typeset">0.1.8 preview</span></span>
+  </a>
+
+</li>
+<li class="md-nav__item">
   <a href="#release-017" class="md-nav__link">
     <span class="md-ellipsis"><span class="md-typeset">Release 0.1.7</span></span>
   </a>
@@ -2480,6 +2486,12 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#preview-018" class="md-nav__link">
+    <span class="md-ellipsis"><span class="md-typeset">0.1.8 preview</span></span>
+  </a>
+
+</li>
+<li class="md-nav__item">
   <a href="#release-017" class="md-nav__link">
     <span class="md-ellipsis"><span class="md-typeset">Release 0.1.7</span></span>
   </a>
@@ -2628,6 +2640,18 @@ checkpoint profiles across seven modalities. The model guide links to Hugging
 Face checkpoints for all eight. <a href="models/">Supported models and checkpoint links</a></p>
 <div class="insights-cards"><div class="insights-card"><strong>46</strong><span>Native model types</span></div><div class="insights-card"><strong>7</strong><span>Modality categories</span></div><div class="insights-card"><strong>50</strong><span>Verified checkpoint profiles</span></div><div class="insights-card"><strong>2,599</strong><span>Native regression tests passed</span></div></div>
 
+<h2 id="preview-018">0.1.8 preview · LFM3 and video<a class="headerlink" href="#preview-018" title="Permanent link">&para;</a></h2>
+<p>Install the 0.1.8 candidate from its source checkout with <code>python -m pip install ".[vision]"</code>. Video export requires FFmpeg.</p>
+<p><strong>LFM3 and DSpark.</strong> Run the 1.7B text model or supply one image to the 2B vision model. Compare the generated tokens and decode time with the same prompt using <code>--plain</code>.</p>
+<pre><code>mlx-one dspark LiquidAI/LFM3-1.7B-MLX-4bit &quot;Write a Python iterator&quot; --plain --json-output
+mlx-one dspark LiquidAI/LFM3-1.7B-MLX-4bit &quot;Write a Python iterator&quot; --json-output
+mlx-one dspark LiquidAI/LFM3-VL-2B-MLX-4bit &quot;Describe this scene&quot; --image photo.png</code></pre>
+<p><strong>Generate video.</strong> Use Wan 2.1 or FastMetal 1.3B for text prompts. Wan 2.2 TI2V 5B also accepts a starting image. FastMetal supports RIFE interpolation with <code>--fast</code>.</p>
+<pre><code>mlx-one video generate --model FastVideo/FastMetal-1.3B-QAD \
+  --prompt &quot;A cat walking on a beach at sunset.&quot; --width 832 --height 480 \
+  --frames 5 --steps 3 --seed 42 --output cat.mp4</code></pre>
+<p><strong>Muse-Glimmer 1.5 30B</strong> is a future benchmark candidate. Native support and M4 measurements are pending. <a href="https://huggingface.co/PokeBench/Muse-Glimmer-1.5-30B-oQe-9.2G-MLX">Target</a> · <a href="https://huggingface.co/PokeBench/Muse-Glimmer-1.5-30B-DFlash2-Mix2-MLX">DFlash2 drafter</a></p>
+<p><a href="https://github.com/SSusantAchary/mlx-one/blob/main/docs/releases/0.1.8-github.md">0.1.8 release notes and validation</a> · <a href="https://pypi.org/project/mlx-one/">Published PyPI versions</a></p>
 <h2 id="release-017">Release 0.1.7<a class="headerlink" href="#release-017" title="Permanent link">&para;</a></h2>
 <p>MLX-One 0.1.7 adds a live terminal monitor and serving engine updates. Optional native paths include C++ top-k/top-p sampling, Metal KV scatter for continuous batching, and tiled FP16 paged prefill.</p>
 <p><a href="https://github.com/SSusantAchary/mlx-one/blob/main/docs/releases/0.1.7-github.md">0.1.7 release notes</a> · <a href="https://pypi.org/project/mlx-one/0.1.7/">PyPI package</a></p>
