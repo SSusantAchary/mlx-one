@@ -52,6 +52,13 @@ def main():
         "installed model registry differs from release inventory"
     )
     asset = next(r for r in json.loads(args.assets.read_text()) if r["id"] == args.model)
+    if "path" not in asset and not args.saved_profile_info:
+        # A committed manifest pins the asset without embedding a developer's home path.
+        from huggingface_hub import snapshot_download
+
+        asset["path"] = snapshot_download(
+            repo_id=asset["repo"], revision=asset["revision"], local_files_only=True
+        )
     if args.saved_profile_info:
         saved = json.loads(args.saved_profile_info.read_text())
         if saved["status"] != "PASS":
