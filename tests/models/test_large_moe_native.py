@@ -177,9 +177,15 @@ def test_attention_sinks_window_boundary_and_yarn(mx):
     reference = np.concatenate((left * cos - right * sin, right * cos + left * sin), axis=-1)
     by_offset = np.array(rope(mx.array(x), offset=12))
     by_position = np.array(rope(mx.array(x), position_ids=mx.array(positions)))
-    np.testing.assert_allclose(by_offset, reference, atol=1e-6)
-    np.testing.assert_allclose(by_position, reference, atol=1e-6)
-    np.testing.assert_allclose(by_offset, by_position, atol=1e-6)
+    # Fused RoPE can multiply by a rounded reciprocal while the explicit path
+    # divides. Two float32 roundings perturb the angle by up to 2 * eps * |angle|.
+    # The derivative of either rotated component is bounded by the pair's norm.
+    phase_error = 2 * np.finfo(np.float32).eps * np.abs(angles)
+    component_error = 1e-6 + phase_error * np.hypot(left, right)
+    bound = np.concatenate((component_error, component_error), axis=-1)
+    np.testing.assert_array_less(np.abs(by_offset - reference), bound)
+    np.testing.assert_array_less(np.abs(by_position - reference), bound)
+    np.testing.assert_array_less(np.abs(by_offset - by_position), bound)
 
 
 def write_checkpoint(mx, root, family, dtype="float32"):
