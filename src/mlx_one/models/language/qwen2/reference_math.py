@@ -66,10 +66,14 @@ class Attention(nn.Module):
         values = values.reshape(B, L, self.n_kv_heads, -1).transpose(0, 2, 1, 3)
 
         if cache is not None:
-            queries = rotary(queries, self.rope, self.args, cache.offset, position_ids,
-                   contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False))
-            keys = rotary(keys, self.rope, self.args, cache.offset, position_ids,
-                   contiguous_positions=getattr(self, "_mlx_one_contiguous_positions", False))
+            offsets = getattr(cache, "rope_offsets", None)
+            if offsets is None:
+                queries = rotary(queries, self.rope, self.args, cache.offset, position_ids)
+                keys = rotary(keys, self.rope, self.args, cache.offset, position_ids)
+            else:
+                # The runner supplies one native offset per contiguous request.
+                queries = self.rope(queries, offset=offsets)
+                keys = self.rope(keys, offset=offsets)
             if callable(getattr(cache, "attend", None)):
                 output = cache.attend(
                     queries, keys, values, scale=self.scale, position_ids=position_ids

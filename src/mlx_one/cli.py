@@ -179,6 +179,47 @@ def vlm_command(
         raise click.ClickException(str(exc)) from exc
 
 
+@main.command("dspark", help="Run greedy LFM3 with an optional DSpark sidecar.")
+@click.argument("model")
+@click.argument("prompt")
+@click.option("--image", multiple=True, type=click.Path(exists=True, dir_okay=False))
+@click.option("--drafter", type=click.Path(exists=True, file_okay=False), help="DSpark directory.")
+@click.option("--plain", is_flag=True, help="Use the target alone for comparison.")
+@click.option("--draft-tokens", type=click.IntRange(1, 8), default=4, show_default=True)
+@click.option("--max-tokens", type=click.IntRange(min=1), default=128, show_default=True)
+@click.option("--revision")
+@click.option("--offline", is_flag=True)
+@click.option("--json-output", is_flag=True)
+def dspark_command(model, prompt, image, drafter, plain, draft_tokens, max_tokens,
+                   revision, offline, json_output):
+    """Generate a text completion or a static-image chat response."""
+    if plain and drafter:
+        raise click.UsageError("choose either --plain or --drafter")
+    try:
+        from mlx_one.models.language.lfm3.dspark import generate_dspark, load_dspark
+
+        if image:
+            from mlx_one.vision.loading import load_vlm_model
+            from mlx_one.vision.messages import prepare_messages
+
+            bundle = load_vlm_model(model, revision=revision, offline=offline)
+            parts = [{"type": "image", "image": path} for path in image]
+            parts.append({"type": "text", "text": prompt})
+            prompt, image = prepare_messages(bundle, [{"role": "user", "content": parts}])
+        else:
+            from mlx_one.text.loading import load_text_model
+
+            bundle = load_text_model(model, revision=revision, offline=offline)
+        if bundle.architecture not in {"lfm3", "lfm3_vl"}:
+            raise ValueError("this command requires an LFM3 target")
+        draft = None if plain else load_dspark(bundle, drafter, offline=offline)
+        result = generate_dspark(bundle, prompt, draft, images=image, max_tokens=max_tokens,
+                                 draft_tokens=draft_tokens)
+    except (OSError, ValueError, RuntimeError, ImportError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(json.dumps(asdict(result)) if json_output else result.text)
+
+
 @main.command(help="Check host and MLX backend readiness.")
 @click.option("--json-output", "as_json", is_flag=True, help="Print the report as JSON.")
 def doctor(as_json: bool) -> None:
@@ -1697,8 +1738,10 @@ def ship() -> None:
 main.add_command(audio_group)
 
 from mlx_one.image.cli import image_group  # noqa: E402
+from mlx_one.video.cli import video_group  # noqa: E402
 
 main.add_command(image_group)
+main.add_command(video_group)
 
 
 main.add_command(ocr_command)

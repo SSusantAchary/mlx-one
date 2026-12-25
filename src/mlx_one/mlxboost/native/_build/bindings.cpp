@@ -9,6 +9,7 @@
 #include "kv_scatter.h"
 #include "reader.h"
 #include "sampling.h"
+#include "residual_rms_norm.h"
 #include "build_identity.h"
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -79,6 +80,19 @@ NB_MODULE(_ext, m) {
     }
     return result;
   }, "fds"_a, "offsets"_a, "nbytes"_a, "workers"_a = 4);
+  m.def("residual_rms_norm", &mlxboost::residual_rms_norm,
+        "x"_a, "residual"_a, "weight"_a, "eps"_a, nb::kw_only(),
+        "threadgroup_size"_a = 128, "stream"_a = nb::none());
+  m.def("residual_rms_norm_max_threads", &mlxboost::residual_rms_norm_max_threads,
+        "dtype"_a, nb::kw_only(), "stream"_a = nb::none());
+  nb::class_<mlxboost::ResidualRmsNormTrace>(m, "ResidualRmsNormTrace")
+      .def(nb::init<>())
+      .def_prop_ro("dispatches", [](const mlxboost::ResidualRmsNormTrace& trace) {
+        return trace.dispatches.load(std::memory_order_relaxed);
+      });
+  m.def("residual_rms_norm_pair", &mlxboost::residual_rms_norm_pair,
+        "x"_a, "residual"_a, "weight"_a, "eps"_a, nb::kw_only(),
+        "threadgroup_size"_a = 128, "stream"_a = nb::none(), "trace"_a = nb::none());
   m.def("layout", [](const mlxboost::mx::array& x) {
     nb::dict d;
     d["row_contiguous"] = static_cast<bool>(x.flags().row_contiguous);

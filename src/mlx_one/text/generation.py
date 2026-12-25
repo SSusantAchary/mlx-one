@@ -107,7 +107,9 @@ def stream_generate(
     if bundle.architecture == "inkling2_loop" and _spec_type == "draft-mtp":
         handle.metadata["inkling_speculation"] = True
     fingerprint = _cache_manager.fingerprint(namespace=_cache_namespace,
-                                             key_type=key_type, value_type=value_type)
+        key_type=key_type, value_type=value_type,
+        prefill_chunk_tokens=_prefill_chunk_size if _cooperative else None,
+        cold_enabled=_spec_type == "none")
     try:
         try:
             reused = _cache_manager.adopt_prefix(handle, fingerprint, token_ids)
@@ -272,8 +274,18 @@ def _stream_bundle(bundle, prompt, options, is_cancelled, **settings):
         yield from iterator
         return
     buffered = ""
+    reply = None
     try:
-        for chunk in iterator:
+        while True:
+            try:
+                chunk = iterator.send(reply)
+            except StopIteration:
+                return
+            reply = None
+            if not isinstance(chunk, GenerationChunk):
+                # Cooperative forwards must receive the actor's reply unchanged.
+                reply = yield chunk
+                continue
             buffered += chunk.text
             matches = [buffered.find(stop) for stop in options.stop if stop in buffered]
             if matches:

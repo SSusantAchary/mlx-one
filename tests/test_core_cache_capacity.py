@@ -19,6 +19,7 @@ from mlx_one.engine.cache import CacheBundle
 def install_fake_mlx(monkeypatch) -> None:
     package = ModuleType("mlx")
     core = ModuleType("mlx.core")
+    core.asarray = np.array
     core.zeros = np.zeros
     core.concatenate = np.concatenate
     core.float16 = np.float16

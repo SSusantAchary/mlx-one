@@ -26,6 +26,8 @@ from mlx_one.server.scheduler import GenerationScheduler
 def install_fake_mlx(monkeypatch) -> None:
     package = ModuleType("mlx")
     core = ModuleType("mlx.core")
+    core.asarray = np.array
+    core.eval = lambda *args: None
     core.zeros = np.zeros
     core.concatenate = np.concatenate
     core.array = np.array

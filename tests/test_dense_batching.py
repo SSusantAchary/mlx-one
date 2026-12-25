@@ -27,6 +27,7 @@ from mlx_one.text.loading import LoadedTextModel
 @pytest.fixture
 def native(monkeypatch, tmp_path):
     core = ModuleType("mlx.core")
+    core.asarray = np.array
     core.array, core.zeros, core.concatenate = np.array, np.zeros, np.concatenate
     core.take, core.arange = np.take, np.arange
     core.float16, core.bfloat16 = np.float16, np.float32
@@ -525,12 +526,47 @@ def test_memory_reconciliation_and_transient_failure_leave_no_reservations(nativ
 def test_cancellation_during_forward_does_not_commit_cancelled_cache(native):
     import threading
 
-    a, b = request(native, (1, 2), "cancel"), request(native, (3, 4), "live")
-    a.cancel = threading.Event()
-    native.model.pause = a.cancel.set
-    BatchedDenseRunner().execute((a, b))
-    assert all(cache.offset == 0 for cache in a.cache)
-    assert all(cache.offset == 2 for cache in b.cache)
+    cancelled = request(native, (1, 2), "cancel")
+    peers = tuple(request(native, (3 + i,) * (2 + i), str(i)) for i in range(3))
+    cancelled.cancel = threading.Event()
+    native.model.pause = cancelled.cancel.set
+    output = BatchedDenseRunner().execute((cancelled, *peers))
+    assert output.request_ids == ("cancel", "0", "1", "2")
+    assert all(cache.offset == 0 for cache in cancelled.cache)
+    for peer in peers:
+        assert all(cache.offset == len(peer.token_ids) for cache in peer.cache)
+
+
+def test_cancelled_reference_single_row_preserves_committed_history(native, monkeypatch):
+    import threading
+
+    monkeypatch.setattr(native.model, "_mlx_one_reference_first_math", True, raising=False)
+    runner = BatchedDenseRunner()
+    row = request(native, (4, 5, 6), "single")
+    runner.execute((row,))
+    before = [c.state()[0].copy() for c in row.cache]
+    row.phase, row.token_ids = "decode", (8,)
+    row.cancel = threading.Event()
+    native.model.pause = row.cancel.set
+    runner.execute((row,))
+    assert runner.last_trace["history_pack_bytes"] == 0
+    for cache, expected in zip(row.cache, before, strict=True):
+        assert cache.offset == 3
+        np.testing.assert_array_equal(cache.state()[0], expected)
+
+
+def test_actor_round_trips_forward_replies_when_text_stop_is_configured(native):
+    config = CacheConfig(prefix_cache_enabled=False)
+    with Engine(native, inference_mode="reference_dense", cache_config=config) as reference:
+        plain = list(reference.stream("abcd", max_tokens=4))
+        stop = next(chunk.text for chunk in plain if chunk.text)
+        expected = list(reference.stream("abcd", max_tokens=4, stop=(stop,)))
+    with Engine(native, inference_mode="experimental_dense_batch", cache_config=config) as engine:
+        actual = list(engine.stream("abcd", max_tokens=4, stop=(stop,)))
+        assert "".join(c.text for c in actual) == "".join(c.text for c in expected) == ""
+        assert actual[-1].finish_reason == expected[-1].finish_reason == "stop"
+        stats = engine._cache_manager.stats()
+        assert stats.active_handles == stats.reserved_bytes == 0
 
 
 def test_actor_deadlines_expire_queued_and_paused_requests(native):

@@ -40,6 +40,7 @@ from mlx_one.server.scheduler import GenerationScheduler
 @pytest.fixture
 def fake_mx(monkeypatch):
     core = ModuleType("mlx.core")
+    core.asarray = np.array
     core.array = np.array
     core.zeros = np.zeros
     core.concatenate = np.concatenate

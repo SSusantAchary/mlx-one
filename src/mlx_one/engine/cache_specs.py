@@ -222,11 +222,16 @@ class CacheFingerprint:
     rendering_identity: str = ""
     multimodal_identity: str | None = None
     execution_identity: str = ""
+    cold_compatibility: str | None = field(default=None, compare=False, repr=False)
+    cold_enabled: bool = field(default=True, compare=False, repr=False)
+    cold_source_digest: str | None = field(default=None, compare=False, repr=False)
 
     @property
     def digest(self) -> str:
+        fields = asdict(self)
+        del fields["cold_compatibility"], fields["cold_enabled"], fields["cold_source_digest"]
         return hashlib.sha256(
-            json.dumps(asdict(self), sort_keys=True, separators=(",", ":")).encode()
+            json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
 
 

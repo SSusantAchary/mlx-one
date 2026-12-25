@@ -6,6 +6,7 @@ BUILTIN_ADAPTERS = {name: "mlx_one.engine.native_adapters:" + adapter for name, 
     ("gpt2", "GPT2Adapter"), ("llama", "LlamaAdapter"),
     ("qwen2", "Qwen2Adapter"), ("qwen3", "Qwen3Adapter"),
     ("openelm", "OpenELMAdapter"), ("qwen2_moe", "Qwen2MoeAdapter"),
+    ("lfm3", "LFM3Adapter"),
     ("lfm2", "LFM2Adapter"), ("lfm2_moe", "LFM2MoeAdapter"),
     ("qwen3_5", "Qwen35Adapter"))}
 
@@ -24,6 +25,7 @@ BUILTIN_ADAPTERS.update({
 
 VISION_ADAPTERS={name:"mlx_one.engine.task_runners.multimodal:"+adapter for name,adapter in (
     ("qwen2_vl","Qwen2VLAdapter"),("qwen2_5_vl","Qwen25VLAdapter"),
+    ("lfm3_vl", "LFM3VLAdapter"),
     ("lfm2_vl","LFM2VLAdapter"),("qwen3_5","Qwen35VisionAdapter"))}
 BUILTIN_ADAPTERS.update({k:v for k,v in VISION_ADAPTERS.items() if k!="qwen3_5"})
 

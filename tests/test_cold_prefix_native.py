@@ -1,4 +1,4 @@
-"""Native cold restoration against fresh full-prefill, including complete carries."""
+"""Native dense SSD parity and hybrid state exclusion."""
 import os
 from types import SimpleNamespace
 
@@ -58,17 +58,14 @@ def test_ssd_restored_continuation_matches_fresh_complete_prefill(family,tmp_pat
         assert runtime.publish_prefix(donor,fp,ids)
         runtime.clear_prefixes()
         runtime.release(donor)
+        if mode == "hybrid":
+            assert runtime.cold_prefix.stats()["entries"] == 0
+            assert runtime.adopt_prefix(borrower, fp, ids + (5,)) == 0
+            assert borrower.bundle.offset == 0
+            return
         assert runtime.adopt_prefix(borrower,fp,ids+(5,))==16
         for token in (5,6):
-            if mode=='hybrid':
-                from mlx_one.engine.batching import ForwardRequest
-                from mlx_one.engine.hybrid import HybridRunner
-
-                actual=HybridRunner().execute((ForwardRequest(bundle,(token,),
-                    borrower.bundle.entries,'decode',ids,runtime,borrower,request_id='borrower'),
-                    )).logits[0]
-            else:
-                actual=bundle.model(mx.array([[token]]),cache=borrower.bundle.entries).logits
+            actual=bundle.model(mx.array([[token]]),cache=borrower.bundle.entries).logits
             ids=ids+(token,)
             fresh_cache=tuple(bundle.model.make_cache())
             from mlx_one.core.cache import configure_kv_caches

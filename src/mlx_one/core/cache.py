@@ -83,10 +83,10 @@ class KVCache:
         if keys is not None:
             import mlx.core as mx
 
-            result.keys = mx.zeros(keys.shape, dtype=keys.dtype)
-            result.values = mx.zeros(values.shape, dtype=values.dtype)
-            result.keys[...] = keys
-            result.values[...] = values
+            # A full-slice assignment may alias the donor's padded allocation.
+            # Force compact, independent storage, including for contiguous views.
+            result.keys = mx.asarray(keys, copy=True)
+            result.values = mx.asarray(values, copy=True)
         result._offset = self._offset
         return result
 
@@ -263,9 +263,7 @@ class QuantizedKVCache:
                 return tuple(copied(item) for item in value)
             if isinstance(value, list):
                 return [copied(item) for item in value]
-            result = mx.zeros(value.shape, dtype=value.dtype)
-            result[...] = value
-            return result
+            return mx.asarray(value, copy=True)
 
         result._keys = copied(self._active_component(self._keys))
         result._values = copied(self._active_component(self._values))

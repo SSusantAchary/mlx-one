@@ -180,6 +180,7 @@ class InklingProposal(SpeculativeProposal):
         proof = model.verify_panel_proofs.get(signature)
         if proof is False:
             self.panel_declined = True
+            self.fallback = True
             return False
 
         guesses = guesses.astype(mx.int32)
