@@ -146,6 +146,10 @@ def processor_metadata(root):
 
 
 def make_processor(tokenizer, config, family, metadata):
+    if family == "lfm3_vl":
+        from mlx_one.models.vision_language.lfm3_vl.model import Lfm3Processor
+
+        return Lfm3Processor(tokenizer, config, metadata=metadata)
     if family == "lfm2_vl":
         from mlx_one.vision.lfm_processing import LFMImageProcessor
 

@@ -34,6 +34,8 @@ python -m pip install --upgrade mlx-one
 mlx-one --version
 ```
 
+[LFM3 and video examples](#experimental-models-in-018) · [Documentation](https://ssusantachary.github.io/mlx-one/)
+
 ### Try MLX-One
 
 ```bash
@@ -150,10 +152,9 @@ backend selection. Native model equations stay within family packages.
 
 ## Native Model Coverage
 
-**45 native architecture types across seven modalities.** MLX-One supports
-causal and encoder-decoder text generation, vision-language inference, speech,
-OCR, dense and multi-representation retrieval, segmentation and classification.
-**50 verified checkpoint profiles** cover these types, including ten additional
+The registry contains **48 architecture types**, including experimental LFM3
+text and vision. The historical validation cohort covers 45 types across seven
+modalities and **50 verified checkpoint profiles**, including ten additional
 workflows that meet the technical release criteria for their documented tasks.
 Checkpoint variants share architecture types; each support record identifies the
 exact checkpoint, revision, precision, task and tested limits.
@@ -221,6 +222,38 @@ Downloaded qualification weights were removed after recording results.
 | Training and evaluation | Experimental LoRA/QLoRA SFT, dataset validation, adapter export and evidence tooling |
 
 Task availability varies by checkpoint and interface.
+
+## Experimental models in 0.1.8
+
+For the release candidate, run `python -m pip install ".[vision]"` from the
+0.1.8 checkout. The two LFM3 families have experimental status.
+
+**LFM3 text and vision.** Compare greedy decoding with and without the matching
+DSpark drafter. The first run downloads weights. Use the same prompt and token
+limit, then compare token IDs, accepted drafts and decode time in the JSON output.
+
+```bash
+mlx-one dspark LiquidAI/LFM3-1.7B-MLX-4bit "Write a Python iterator" --plain --json-output
+mlx-one dspark LiquidAI/LFM3-1.7B-MLX-4bit "Write a Python iterator" --json-output
+mlx-one dspark LiquidAI/LFM3-VL-2B-MLX-4bit "Describe this scene" --image photo.png
+```
+
+**Video.** Install the `vision` extra for image input and put FFmpeg on your PATH.
+Start with a five-frame text-to-video clip. For a longer preview, use
+`--frames 81 --fast` to interpolate between generated frames with RIFE.
+
+```bash
+mlx-one video generate --model FastVideo/FastMetal-1.3B-QAD \
+  --prompt "A cat walking on a beach at sunset." --width 832 --height 480 \
+  --frames 5 --steps 3 --seed 42 --output cat.mp4
+```
+
+Wan 2.1 supports text prompts. Wan 2.2 TI2V accepts a prompt and an optional
+starting image. [Model IDs, setup and validation](docs/releases/0.1.8-github.md).
+
+**Benchmark candidate.** [Muse-Glimmer 1.5 30B](https://huggingface.co/PokeBench/Muse-Glimmer-1.5-30B-oQe-9.2G-MLX)
+and its [DFlash2 drafter](https://huggingface.co/PokeBench/Muse-Glimmer-1.5-30B-DFlash2-Mix2-MLX)
+await native integration and an MLX-One benchmark on the base M4.
 
 ## Version 0.1.7
 
@@ -735,7 +768,7 @@ author = {Achary, S. Susant},
 title  = {mlx-one: Unified Native MLX Stack for Apple Silicon},
 year   = {2026},
 url    = {https://github.com/SSusantAchary/mlx-one},
-note   = {Version 0.1.7. Native GPU-accelerated machine learning workflows on Apple Silicon}
+note   = {Version 0.1.8. Native GPU-accelerated machine learning workflows on Apple Silicon}
 }
 ```
 

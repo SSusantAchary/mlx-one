@@ -128,6 +128,10 @@ class LFM2Adapter(CausalArchitectureAdapter):
         return HybridRunner()
 
 
+class LFM3Adapter(LFM2Adapter):
+    supported_architectures = frozenset({"lfm3"})
+
+
 class LFM2MoeAdapter(LFM2Adapter):
     supported_architectures = frozenset({'lfm2_moe'})
 

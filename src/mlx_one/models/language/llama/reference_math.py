@@ -23,6 +23,12 @@ from mlx_one.models.shared.reference_math import (
 )
 
 
+def _metal_residual_rmsnorm_enabled() -> bool:
+    import os
+
+    return os.environ.get("MLX_ONE_METAL_RESIDUAL_RMSNORM", "0") == "1"
+
+
 class Attention(nn.Module):
     def __init__(self, args: Any):
         super().__init__()
@@ -134,7 +140,15 @@ class TransformerBlock(nn.Module):
         position_ids=None,
     ) -> mx.array:
         r = self.self_attn(self.input_layernorm(x), mask, cache, position_ids)
-        h = x + r
-        r = self.mlp(self.post_attention_layernorm(h))
-        out = h + r
-        return out
+        norm = self.post_attention_layernorm
+        if not self.training and _metal_residual_rmsnorm_enabled() and norm.weight is not None:
+            # One fused pass returns the rounded residual sum for the final add
+            # and the normalized output for the MLP. Unsupported inputs fall
+            # back to the stock path inside the wrapper.
+            from mlx_one.mlxboost.native import residual_rms_norm_pair
+
+            h, normed = residual_rms_norm_pair(x, r, norm.weight, norm.eps, enabled=True)
+        else:
+            h = x + r
+            normed = norm(h)
+        return h + self.mlp(normed)

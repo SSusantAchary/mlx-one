@@ -49,11 +49,22 @@ class PrefixCache:
         self.hits = 0
         self.misses = 0
         self.evictions = 0
+        self.tokens_reused = 0
 
     @property
     def nbytes(self) -> int:
         with self._lock:
             return sum(entry.nbytes for entry in self._entries.values())
+
+    @property
+    def retained_nbytes(self) -> int:
+        """Retained tensor storage, separate from logical bytes and system RAM.
+
+        Dense KV snapshots own forced compact copies, so each allocation is
+        charged once. Trimming changes logical length without freeing capacity.
+        """
+        with self._lock:
+            return sum(entry.cache.allocated_nbytes for entry in self._entries.values())
 
     def put(
         self,
@@ -66,9 +77,22 @@ class PrefixCache:
         entry = PrefixCacheEntry(
             PrefixCacheKey.create(compatibility, tokens), tokens, cache.snapshot()
         )
-        if entry.nbytes > self.capacity_bytes:
+        if entry.cache.allocated_nbytes > self.capacity_bytes:
             entry.cache.release()
             return False
+        # Evaluate copies before publication so lazy graphs cannot keep donors
+        # alive beyond the bounded snapshot staging window.
+        try:
+            from mlx_one.engine.transactions import component_tensors
+
+            tensors = [t for c in entry.cache.entries for t in component_tensors(c)]
+            if tensors:
+                import mlx.core as mx
+
+                mx.eval(*tensors)
+        except BaseException:
+            entry.cache.release()
+            raise
         with self._lock:
             previous = self._entries.pop(entry.key, None)
             if previous is not None:
@@ -102,6 +126,7 @@ class PrefixCache:
                 raise
             self._entries.move_to_end(selected.key)
             self.hits += 1
+            self.tokens_reused += count
             return tokens[:count], restored
 
     @staticmethod
@@ -141,14 +166,17 @@ class PrefixCache:
             return {
                 "entries": len(self._entries),
                 "bytes": self.nbytes,
+                "logical_bytes": self.nbytes,
+                "retained_bytes": self.retained_nbytes,
                 "capacity_bytes": self.capacity_bytes,
                 "hits": self.hits,
                 "misses": self.misses,
                 "evictions": self.evictions,
+                "tokens_reused": self.tokens_reused,
             }
 
     def _evict(self) -> None:
-        while self.nbytes > self.capacity_bytes and self._entries:
+        while self.retained_nbytes > self.capacity_bytes and self._entries:
             _, entry = self._entries.popitem(last=False)
             entry.cache.release()
             self.evictions += 1

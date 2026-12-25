@@ -38,6 +38,8 @@ class LoadedTextModel:
     tokenizer_identity: str | None = None
     adapter_identity: str | None = None
     weight_hashes: dict[str, str] = field(default_factory=dict)
+    cache_artifacts: tuple[tuple[str, Path, tuple[int, ...] | None], ...] = field(
+        default=(), repr=False, compare=False)
 
 
 def resolve_text_model_type(
@@ -99,6 +101,7 @@ def load_text_model(
     identity, resolved_revision, weight_hashes = checkpoint_identity(
         root, model, revision=revision, converted=converted,
         explicit_path=checkpoint_path is not None, expected_files=expected_files)
+    checkpoint_artifacts = _checkpoint_artifacts(root)
     config_data = _read_json(root / "config.json")
     model_type = str(config_data.get("model_type", ""))
     if _qwen3_candidate and model_type != "qwen3":
@@ -143,6 +146,9 @@ def load_text_model(
             if tokenizer_source is not None
             else root
         )
+        tokenizer_artifacts = _artifact_stamps("tokenizer", (
+            tokenizer_root / name for name in ("tokenizer.json", "tokenizer_config.json",
+                "special_tokens_map.json", "chat_template.jinja", "vocab.json", "merges.txt")))
         tokenizer = _load_tokenizer(tokenizer_root, model_type)
         chat_template = ChatTemplate.from_directory(tokenizer_root, model_type, tokenizer)
         if streaming_cache is None:
@@ -224,6 +230,8 @@ def load_text_model(
         parameter_count=_parameter_count(config_data),
         eos_token_ids=eos_token_ids,
         weight_hashes=weight_hashes,
+        cache_artifacts=(*checkpoint_artifacts, *tokenizer_artifacts)
+        if checkpoint_artifacts and tokenizer_artifacts else (),
         tokenizer_identity=_asset_identity(tokenizer_root),
         adapter_identity=(
             _asset_identity(Path(adapter_path).expanduser())
@@ -231,6 +239,54 @@ def load_text_model(
             else None
         ),
     )
+
+
+def _artifact_stamp(path: Path) -> tuple[int, ...] | None:
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def _artifact_stamps(role, paths):
+    try:
+        return tuple((f"{role}/{path.name}", path, _artifact_stamp(path)) for path in paths)
+    except OSError:
+        return ()
+
+
+def _checkpoint_artifacts(root):
+    try:
+        shards, _ = _checkpoint_files(root)
+    except (OSError, TextModelLoadError):
+        return ()
+    return _artifact_stamps("checkpoint", (root / "config.json",
+        root / "generation_config.json", root / "model.safetensors.index.json", *shards))
+
+
+def verified_cache_artifacts(bundle: LoadedTextModel) -> dict[str, str] | None:
+    """Hash the assets used by the loader once when the SSD tier is enabled."""
+    from mlx_one.runtime_baseline import file_digest
+
+    if not bundle.cache_artifacts or bundle.adapter_identity is not None:
+        return None
+    try:
+        hashes = {}
+        for name, path, stamp in bundle.cache_artifacts:
+            if _artifact_stamp(path) != stamp:
+                return None
+            if stamp is not None:
+                digest = file_digest(path)
+                if _artifact_stamp(path) != stamp:
+                    return None
+                hashes[name] = digest
+        if any(hashes.get(f"checkpoint/{name}") != digest
+               for name, digest in bundle.weight_hashes.items()):
+            return None
+        return hashes
+    except OSError:
+        return None
 
 
 def checkpoint_identity(root, requested, *, revision=None, converted=None,

@@ -104,8 +104,9 @@ from mlx_one.text import (
     stream_generate,
 )
 from mlx_one.training import SFTTrainer
+from mlx_one.video import VideoGenerator
 
-__version__ = "0.1.7"
+__version__ = "0.1.8"
 
 __all__ = [
     "MLXBoostConfig",
@@ -148,6 +149,7 @@ __all__ = [
     "EmbeddingResult",
     "Engine",
     "EngineRequestHandle",
+    "VideoGenerator",
     "ImageEngine",
     "ImageResult",
     "MetricProvenance",

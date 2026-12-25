@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mlx-one"
-version = "0.1.7"
+version = "0.1.8"
 description = "A unified MLX stack for multimodal AI on Apple Silicon."
 readme = "README.pypi.md"
 requires-python = ">=3.10"
@@ -63,7 +63,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/SSusantAchary/mlx-one"
-Documentation = "https://github.com/SSusantAchary/mlx-one#documentation"
+Documentation = "https://ssusantachary.github.io/mlx-one/"
 "Model support" = "https://github.com/SSusantAchary/mlx-one#supported-modalities-and-models"
 "Release notes" = "https://github.com/SSusantAchary/mlx-one/releases"
 Repository = "https://github.com/SSusantAchary/mlx-one"
@@ -110,6 +110,13 @@ mlx_one = [
     "mlxboost/native/_build/CMakeLists.txt",
     "mlxboost/provenance/sources.yaml",
     "models/UPSTREAM_LICENSE",
+    "models/language/lfm3/LICENSE",
+    "models/language/lfm3/MIT_LICENSE",
+    "models/language/lfm3/UPSTREAM.md",
+    "models/video_generation/*/NOTICE.md",
+    "models/video_generation/*/UPSTREAM.md",
+    "models/video_generation/fastmetal/rife/NOTICE.md",
+    "models/video_generation/fastmetal/rife/UPSTREAM.md",
     "models/BATCH1_NOTICE.txt",
     "models/FLAGEMBEDDING_LICENSE",
     "models/classification/NOTICE",

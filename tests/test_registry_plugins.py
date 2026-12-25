@@ -38,6 +38,7 @@ def test_atomic_plugin_registration_and_existing_actor_task_execution(native,mon
     from mlx_one.engine.service import InferenceService
 
     registry.registered_model_types()
+    adapter_registry.registered_runtime_types()
     monkeypatch.setattr(registry,'_REGISTRY',dict(registry._REGISTRY))
     monkeypatch.setattr(adapter_registry,'_RUNTIME_REGISTRY',dict(adapter_registry._RUNTIME_REGISTRY))
     architecture,runtime=descriptors()

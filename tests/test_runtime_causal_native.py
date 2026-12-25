@@ -85,6 +85,9 @@ def test_tiny_native_causal_ragged_prefill_decode(family,size,tmp_path,monkeypat
             before=mx.get_active_memory()
             mx.reset_peak_memory()
             output=runner.execute(requests)
+            if family == "qwen2" and size == 1:
+                assert runner.last_trace["attention_reduction"] == "native-single-row"
+                assert runner.last_trace["history_pack_bytes"] == 0
             telemetry.append({'step':step,'active_before_bytes':before,
                 'active_after_bytes':mx.get_active_memory(),'peak_bytes':mx.get_peak_memory(),
                 'cached_bytes':mx.get_cache_memory(),'forward':runner.last_trace})
@@ -98,6 +101,8 @@ def test_tiny_native_causal_ragged_prefill_decode(family,size,tmp_path,monkeypat
                                                 atol=.01,rtol=.01).item())
                 mx.eval(oracle,output.logits[i])
                 assert bool(mx.allclose(oracle,output.logits[i],atol=.01,rtol=.01).item())
+                if family == "qwen2" and size == 1:
+                    assert bool(mx.array_equal(oracle, output.logits[i]).item())
                 for a,b in zip(request.cache,independent[i],strict=True):
                     assert a.offset==b.offset
                     for x,y in zip(a.state(),b.state(),strict=True):

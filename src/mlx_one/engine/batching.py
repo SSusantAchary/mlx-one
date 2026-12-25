@@ -152,9 +152,12 @@ def execute_compatible(runner, requests):
 class _PackedCache:
     """Exact temporary buffers; offset is physical padded history, not model position."""
 
-    def __init__(self, keys, values, offset, *, lengths=(), widths=(), compact_attention=False):
+    def __init__(self, keys, values, offset, *, lengths=(), widths=(), compact_attention=False,
+                 reference_attention=False, rope_offsets=None):
         self.keys, self.values, self.offset = keys, values, offset
         self.lengths,self.widths=lengths,widths
+        self.rope_offsets = rope_offsets
+        self.reference_attention = reference_attention
         if compact_attention:
             self.attend=self._attend_compact
 
@@ -174,9 +177,14 @@ class _PackedCache:
         repeats=queries.shape[1]//keys.shape[1]
         for row,(old,width) in enumerate(zip(self.lengths,self.widths,strict=True)):
             begin,end=history-old,history+width
-            k,v=(mx.repeat(t[row:row+1,:,begin:end],repeats,axis=1)
-                 for t in (self.keys,self.values))
+            k, v = (t[row:row+1, :, begin:end] for t in (self.keys, self.values))
             q=queries[row:row+1,:,:width]
+            if self.reference_attention:
+                attended = mx.fast.scaled_dot_product_attention(
+                    q, k, v, scale=scale, mask=None if width == 1 else "causal")
+                output[row:row+1, :, :width] = attended
+                continue
+            k, v = (mx.repeat(t, repeats, axis=1) for t in (k, v))
             scores=attention_matmul(q,k.transpose(0,1,3,2))*scale
             allowed=mx.arange(old+width)[None,:] <= old+mx.arange(width)[:,None]
             scores=scores+mx.where(allowed,0.0,-float("inf"))
@@ -288,6 +296,40 @@ class BatchedDenseRunner(CausalLMRunner):
                                   supported_state_kinds=("full_kv",),
                                   supports_batched_decode=True, supports_batched_prefill=True)
 
+    def _execute_single_reference(self, request, ids, transient, started):
+        """Run the unpadded model on a private draft and commit atomically."""
+        import mlx.core as mx
+
+        draft = CacheBundle(request.cache).clone()
+        try:
+            history, snapshot_bytes = draft.offset, draft.nbytes
+            forward_started = time.perf_counter()
+            output = self.adapter.forward(ids, cache=draft.entries)
+            logits = output.logits
+            if not request.return_all_logits and len(request.token_ids) > 1:
+                logits = mx.asarray(logits[:, -1:], copy=True)
+            mx.eval(logits)
+            evaluated = time.perf_counter()
+            commit_evaluated((request,), (draft,), specs=self.adapter.plan.state_specs)
+            committed = time.perf_counter()
+        finally:
+            draft.release()
+        width = len(request.token_ids)
+        self.last_trace = {
+            "phase": request.phase, "request_ids": [request.request_id], "batch_size": 1,
+            "real_tokens": width, "padded_tokens": width, "padding_efficiency": 1.0,
+            "history_lengths": [history],
+            "transient_reserved_bytes": transient, "attention_reduction": "native-single-row",
+            "history_pack_bytes": 0, "history_scatter_bytes": 0, "packed_history_bytes": 0,
+            "snapshot_copy_bytes": snapshot_bytes, "pack_allocated_bytes": 0,
+            "pack_graph_time_ms": (forward_started - started) * 1000,
+            "forward_eval_time_ms": (evaluated - forward_started) * 1000,
+            "stage_eval_time_ms": 0.0, "commit_time_ms": (committed - evaluated) * 1000,
+            "gpu_sync_time_ms": None, "adapter_version": self.adapter.spec.adapter_version,
+            "duration_ms": (committed - started) * 1000,
+        }
+        return RunnerOutput((request.request_id,), (logits,), (width,))
+
     def execute(self, requests: tuple[ForwardRequest, ...]) -> RunnerOutput:
         import mlx.core as mx
 
@@ -331,6 +373,8 @@ class BatchedDenseRunner(CausalLMRunner):
             slots.append(ScheduledSequence(request.request_id, request.phase,
                                             length, len(request.token_ids)))
         plan = BatchPlan(tuple(slots), sum(len(r.token_ids) for r in requests))
+        reference_qwen2 = (self.adapter.spec.architecture == "qwen2"
+                          and getattr(first.bundle.model, "_mlx_one_reference_first_math", False))
         config = self.adapter.activation_config
         specs = self.adapter.plan.layer_specs
         dim = self.adapter.spec.head_dim
@@ -361,12 +405,17 @@ class BatchedDenseRunner(CausalLMRunner):
                     history_lengths=[r.cache[0].offset for r in requests],
                     widths=[len(r.token_ids) for r in requests], phase=first.phase)["bytes"]
                 stack.enter_context(runtime.transient_reservation(transient))
+            if reference_qwen2 and count == 1:
+                return self._execute_single_reference(
+                    first, mx.array([first.token_ids]), transient, started)
             ids = [[*r.token_ids, *([0] * (width - len(r.token_ids)))] for r in requests]
             positions = [[r.cache[0].offset + i if i < len(r.token_ids) else 0
                           for i in range(width)] for r in requests]
             mask = [[0] * (history - r.cache[0].offset) + [1] * r.cache[0].offset
                     + [1] * len(r.token_ids) + [0] * (width - len(r.token_ids)) for r in requests]
             pack_started = time.perf_counter()
+            rope_offsets = (mx.array([r.cache[0].offset for r in requests], dtype=mx.int32)
+                            if reference_qwen2 else None)
             for layer in range(len(first.cache)):
                 spec = specs[layer]
                 key_shape = (count, spec.num_kv_heads, history + width, spec.key_head_dim)
@@ -385,8 +434,9 @@ class BatchedDenseRunner(CausalLMRunner):
                 packed.append(_PackedCache(keys, values, history,
                     lengths=tuple(r.cache[0].offset for r in requests),
                     widths=tuple(len(r.token_ids) for r in requests),
-                    compact_attention=bool(arithmetic_scratch)
-                        and self.adapter.spec.architecture in {"qwen2","qwen3","llama"}))
+                    compact_attention=reference_qwen2 or bool(arithmetic_scratch)
+                        and self.adapter.spec.architecture in {"qwen2","qwen3","llama"},
+                    reference_attention=reference_qwen2, rope_offsets=rope_offsets))
             forward_started = time.perf_counter()
             output = self.adapter.forward(mx.array(ids), cache=tuple(packed),
                                         attention_mask=mx.array(mask),

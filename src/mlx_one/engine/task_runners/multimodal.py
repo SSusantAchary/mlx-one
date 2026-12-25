@@ -217,5 +217,9 @@ class LFM2VLAdapter(VisionTaskAdapter):
     family = "lfm2_vl"
 
 
+class LFM3VLAdapter(VisionTaskAdapter):
+    family = "lfm3_vl"
+
+
 class Qwen35VisionAdapter(VisionTaskAdapter):
     family = "qwen3_5"

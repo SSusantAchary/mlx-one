@@ -9,6 +9,12 @@ __all__ = [
     "axpby",
     "experimental_axpby",
     "sample_token",
+    "residual_rms_norm",
+    "experimental_residual_rms_norm",
+    "reference_residual_rms_norm",
+    "residual_rms_norm_pair",
+    "experimental_residual_rms_norm_pair",
+    "reference_residual_rms_norm_pair",
     "native_status",
     "NativeConfig",
     "NativeKernelUnavailable",
@@ -96,6 +102,125 @@ def experimental_axpby(
     return _extension().axpby(
         x, y, alpha, beta, threadgroup_size=threadgroup_size, stream=stream
     )
+
+
+def reference_residual_rms_norm(x, residual, weight, eps=1e-5, *, stream=None):
+    """Shipped MLX route: separate residual add, then RMSNorm on the last axis."""
+    import mlx.core as mx
+
+    return mx.fast.rms_norm(mx.add(x, residual, stream=stream), weight, eps, stream=stream)
+
+
+def experimental_residual_rms_norm(
+    x, residual, weight, eps=1e-5, *, enabled=False, threadgroup_size=128, stream=None
+):
+    """Explicit isolated developer call, always EXPERIMENTAL and inference-only."""
+    if enabled is not True:
+        raise NativeKernelUnavailable("experimental_opt_in_required")
+    return _extension().residual_rms_norm(
+        x, residual, weight, eps, threadgroup_size=threadgroup_size, stream=stream
+    )
+
+
+def residual_rms_norm(
+    x, residual, weight, eps=1e-5, *, enabled=None, threadgroup_size=128, stream=None
+):
+    """Opt-in fused residual add + RMSNorm with a reference fallback.
+
+    ``enabled`` defaults to ``MLX_ONE_METAL_RESIDUAL_RMSNORM=1``. Any unavailable
+    backend or unsupported input falls back to the shipped MLX route. Lazy
+    layouts use MLX's contiguous operation before native dispatch.
+    """
+    import os
+
+    if enabled is None:
+        enabled = os.environ.get("MLX_ONE_METAL_RESIDUAL_RMSNORM", "0") == "1"
+    if not enabled:
+        return reference_residual_rms_norm(x, residual, weight, eps, stream=stream)
+    try:
+        return experimental_residual_rms_norm(
+            x,
+            residual,
+            weight,
+            eps,
+            enabled=True,
+            threadgroup_size=threadgroup_size,
+            stream=stream,
+        )
+    except (NativeKernelUnavailable, ValueError):
+        return reference_residual_rms_norm(x, residual, weight, eps, stream=stream)
+
+
+def reference_residual_rms_norm_pair(x, residual, weight, eps=1e-5, *, stream=None):
+    """Shipped MLX route: rounded residual sum plus RMSNorm of that sum."""
+    import mlx.core as mx
+
+    summed = mx.add(x, residual, stream=stream)
+    return summed, mx.fast.rms_norm(summed, weight, eps, stream=stream)
+
+
+def experimental_residual_rms_norm_pair(
+    x,
+    residual,
+    weight,
+    eps=1e-5,
+    *,
+    enabled=False,
+    threadgroup_size=128,
+    stream=None,
+    trace=None,
+):
+    """Explicit isolated developer call, always EXPERIMENTAL and inference-only."""
+    if enabled is not True:
+        raise NativeKernelUnavailable("experimental_opt_in_required")
+    return _extension().residual_rms_norm_pair(
+        x,
+        residual,
+        weight,
+        eps,
+        threadgroup_size=threadgroup_size,
+        stream=stream,
+        trace=trace,
+    )
+
+
+def residual_rms_norm_pair(
+    x,
+    residual,
+    weight,
+    eps=1e-5,
+    *,
+    enabled=None,
+    threadgroup_size=128,
+    stream=None,
+    trace=None,
+):
+    """Opt-in two-output residual add + RMSNorm with a reference fallback.
+
+    Returns ``(rounded_residual_sum, normalized_output)``. ``enabled`` defaults
+    to ``MLX_ONE_METAL_RESIDUAL_RMSNORM=1``. Unsupported shapes, dtypes, layouts,
+    or an unavailable backend fall back to the shipped MLX route. Lazy layouts
+    use MLX's contiguous operation before native dispatch.
+    """
+    import os
+
+    if enabled is None:
+        enabled = os.environ.get("MLX_ONE_METAL_RESIDUAL_RMSNORM", "0") == "1"
+    if not enabled:
+        return reference_residual_rms_norm_pair(x, residual, weight, eps, stream=stream)
+    try:
+        return experimental_residual_rms_norm_pair(
+            x,
+            residual,
+            weight,
+            eps,
+            enabled=True,
+            threadgroup_size=threadgroup_size,
+            stream=stream,
+            trace=trace,
+        )
+    except (NativeKernelUnavailable, ValueError):
+        return reference_residual_rms_norm_pair(x, residual, weight, eps, stream=stream)
 
 
 def request_for(x, y, alpha=1.0, beta=1.0, *, stream=None):

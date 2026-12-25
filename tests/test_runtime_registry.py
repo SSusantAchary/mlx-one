@@ -50,7 +50,7 @@ def test_inventory_imports_neither_mlx_nor_model_math_in_a_fresh_process():
 import json,sys
 from mlx_one.runtime_baseline import registry_inventory
 r=registry_inventory()
-assert len(r['registrations']) == 46
+assert len(r['registrations']) == 48
 assert not any(n == 'mlx' or n.startswith('mlx.') for n in sys.modules)
 assert not any(n.startswith('mlx_one.models.language.') and n.endswith('.model')
                for n in sys.modules)

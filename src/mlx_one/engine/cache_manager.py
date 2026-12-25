@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
 import threading
 import time
 import uuid
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
@@ -70,13 +73,18 @@ class CacheManager:
         self.hybrid_prefix = HybridPrefixIndex(self.config.prefix_cache_budget_bytes,
                                               self.config.block_size_tokens)
         self.cold_prefix = None
+        self._cold_artifacts = None
         if self.config.ssd_cache_directory:
-            from mlx_one.engine.cold_prefix import ColdPrefixStore
+            from mlx_one.engine.cold_prefix import ColdPrefixStore, _dense_specs
+            from mlx_one.text.loading import LoadedTextModel, verified_cache_artifacts
 
             self.cold_prefix=ColdPrefixStore(self.config.ssd_cache_directory,
                 budget_bytes=self.config.ssd_cache_budget_bytes,
                 staging_bytes=self.config.ssd_staging_budget_bytes,
                 max_entries=self.config.ssd_max_entries)
+            if (isinstance(bundle, LoadedTextModel) and self.config.backend == "dense"
+                    and self.plan.prefix_shareable and _dense_specs(self.plan.state_specs)):
+                self._cold_artifacts = verified_cache_artifacts(bundle)
         self._handles: dict[str, CacheHandle] = {}
         self._reservations: dict[str, CacheReservation] = {}
         self._lock = threading.RLock()
@@ -105,6 +113,8 @@ class CacheManager:
         namespace: str | None = None,
         rendering_options: dict[str, Any] | None = None,
         multimodal_identity: str | None = None,
+        prefill_chunk_tokens: int | None = None,
+        cold_enabled: bool = True,
     ) -> CacheFingerprint:
         from mlx_one.engine.adapters import ADAPTER_VERSION, quantization_identity
         from mlx_one.engine.reporting import tensor_dtypes
@@ -115,7 +125,18 @@ class CacheManager:
             for name in ("rope_theta", "rope_scaling", "rope_freq_constant", "rope_max_length")
         }
         template = getattr(getattr(self.bundle, "chat_template", None), "template", None)
-        return CacheFingerprint(
+        weight_dtypes = (tensor_dtypes(self.bundle.model.parameters())
+                         if callable(getattr(self.bundle.model, "parameters", None)) else ())
+        effective_context = context_tokens or self.plan.max_context_tokens
+        quantization = quantization_identity(self.bundle)
+        compatibility = None
+        if (getattr(self, "_cold_artifacts", None) and cold_enabled and namespace
+                and not namespace.startswith(("private:", "anonymous:", "principal:"))
+                and key_type == value_type == "f16" and multimodal_identity is None):
+            compatibility = self._persistent_compatibility(
+                namespace, effective_context, rope, template, rendering_options,
+                weight_dtypes, quantization, prefill_chunk_tokens)
+        fingerprint = CacheFingerprint(
             model_id=str(self.bundle.model_id),
             revision=self.bundle.revision,
             model_identity=self._model_identity,
@@ -128,7 +149,7 @@ class CacheManager:
             topology_digest=self.plan.topology_digest,
             key_type=key_type,
             value_type=value_type,
-            context_tokens=context_tokens or self.plan.max_context_tokens,
+            context_tokens=effective_context,
             rope_identity=_digest(json.dumps(rope, sort_keys=True, default=str)),
             namespace=namespace or f"private:{uuid.uuid4().hex}",
             special_tokens_identity=_digest(json.dumps({
@@ -141,13 +162,71 @@ class CacheManager:
             multimodal_identity=multimodal_identity,
             execution_identity=_digest(json.dumps({
                 "mode": getattr(self, "mode", None),
-                "weight_dtypes": tensor_dtypes(self.bundle.model.parameters())
-                    if callable(getattr(self.bundle.model, "parameters", None)) else (),
+                "weight_dtypes": weight_dtypes,
                 "eos": getattr(self.bundle, "eos_token_ids", ()),
                 "native_adapter": ADAPTER_VERSION,
-                "weight_quantization": quantization_identity(self.bundle),
+                "weight_quantization": quantization,
             }, sort_keys=True)),
+            cold_compatibility=compatibility,
+            cold_enabled=cold_enabled,
         )
+        return (replace(fingerprint, cold_source_digest=fingerprint.digest)
+                if compatibility is not None else fingerprint)
+
+    def _persistent_compatibility(self, namespace, context, rope, template, rendering,
+                                  dtypes, quantization, prefill_chunk_tokens):
+        import mlx.core as mx
+
+        from mlx_one.engine.adapters import ADAPTER_VERSION
+        from mlx_one.engine.cold_prefix import PERSISTENT_PREFIX_ABI, canonical_json
+        from mlx_one.engine.optimization_policy import REFERENCE_MATH
+
+        if not self._supports_cold_execution():
+            return None
+        policy = getattr(self, "math_policy", REFERENCE_MATH)
+        model_type = type(self.bundle.model)
+        try:
+            device = mx.default_device() if hasattr(mx, "default_device") else None
+            return canonical_json({
+                "abi": PERSISTENT_PREFIX_ABI,
+                "artifacts": self._cold_artifacts,
+                "revision": self.bundle.revision,
+                "architecture": self.bundle.architecture,
+                "model_implementation": f"{model_type.__module__}.{model_type.__qualname__}",
+                "namespace_sha256": _digest(namespace),
+                "rope": rope,
+                "context_tokens": context,
+                "template_sha256": _digest(template or ""),
+                "rendering_sha256": _digest(canonical_json(rendering or {})),
+                "eos_token_ids": self.bundle.eos_token_ids,
+                "layout": self.plan.topology_digest,
+                "kv_format": {"keys": "f16", "values": "f16", "batch": 1},
+                "execution": {
+                    "mode": "reference_dense", "math_policy": policy.to_dict(),
+                    "prefill_chunk_tokens": prefill_chunk_tokens,
+                    "weight_dtypes": dtypes, "weight_quantization": quantization,
+                    "adapter_abi": ADAPTER_VERSION, "mlx": version("mlx"),
+                    "mlx_one": version("mlx-one"),
+                    "platform": platform.platform(),
+                    "device": mx.device_info().get("architecture") if device == getattr(
+                        mx, "gpu", None) and device is not None else "cpu",
+                },
+            })
+        except (PackageNotFoundError, TypeError, ValueError, RuntimeError):
+            return None
+
+    def _supports_cold_execution(self):
+        if self.cold_prefix is None:
+            return False
+        from mlx_one.engine.cold_prefix import _dense_specs
+        from mlx_one.engine.optimization_policy import REFERENCE_MATH
+
+        return (self.config.backend == "dense" and self.plan.prefix_shareable
+                and _dense_specs(self.plan.state_specs)
+                and not hasattr(self.bundle, "processor")
+                and getattr(self, "mode", None) in {None, "reference_dense"}
+                and getattr(getattr(self, "batching_config", None), "max_sequences", 1) == 1
+                and getattr(self, "math_policy", REFERENCE_MATH) == REFERENCE_MATH)
 
     def create_handle(
         self,
@@ -432,20 +511,27 @@ class CacheManager:
         minimum_tokens: int = 1,
     ) -> int:
         started = time.perf_counter()
+        fallback_reason = "no_compatible_prefix"
         try:
             with self._lock:
                 self._validate_handle(handle)
                 handle.metadata["fingerprint"] = fingerprint
+                callback = handle.metadata.get("is_cancelled")
+                if handle.metadata.get("cancelled") or callable(callback) and callback():
+                    fallback_reason = "cancelled"
+                    return 0
                 if fingerprint.multimodal_identity is not None:
+                    fallback_reason = "unsupported_identity"
                     raise PrefixReuseUnsupported("multimodal prefix restoration is unavailable")
                 if not self.config.prefix_cache_enabled:
+                    fallback_reason = "disabled"
                     return 0
                 if self.hybrid_state:
                     match = self.hybrid_prefix.lookup(fingerprint, tokens)
                     if match is None or match[0] < minimum_tokens:
                         if match is not None:
                             match[1].release()
-                        return self._adopt_cold(handle,fingerprint,tokens,minimum_tokens)
+                        return 0
                     reused, replacement = match
                     from mlx_one.engine.lifecycle import adopt_snapshot
 
@@ -456,12 +542,30 @@ class CacheManager:
                         raise PrefixReuseUnsupported(
                             "hybrid model prefix restoration is unqualified"
                         )
-                    match = self.snapshot_prefix.longest_prefix(
-                        (fingerprint,), tokens, minimum_tokens=minimum_tokens
-                    )
+                    # Snapshot + transactional trim can coexist until evaluated.
+                    with self.transient_reservation(self.snapshot_prefix.retained_nbytes * 2):
+                        match = self.snapshot_prefix.longest_prefix(
+                            (fingerprint,), tokens, minimum_tokens=minimum_tokens
+                        )
+                        if match is not None:
+                            import mlx.core as mx
+
+                            from mlx_one.engine.transactions import component_tensors
+
+                            try:
+                                tensors = [t for c in match[1].entries
+                                           for t in component_tensors(c)]
+                                mx.eval(*tensors)
+                            except BaseException:
+                                match[1].release()
+                                raise
                     if match is None:
                         return self._adopt_cold(handle,fingerprint,tokens,minimum_tokens)
                     matched_tokens, bundle = match
+                    if handle.metadata.get("cancelled") or callable(callback) and callback():
+                        bundle.release()
+                        fallback_reason = "cancelled"
+                        return 0
                     handle.bundle.release()
                     handle.bundle = bundle
                     reused = len(matched_tokens)
@@ -470,7 +574,7 @@ class CacheManager:
                         fingerprint, tokens, minimum_tokens=minimum_tokens
                     )
                     if match is None:
-                        return self._adopt_cold(handle,fingerprint,tokens,minimum_tokens)
+                        return 0
                     if len(match.layer_references) != len(handle.bundle.entries):
                         for layer in match.layer_references:
                             for reference in layer:
@@ -506,51 +610,48 @@ class CacheManager:
                 self._prefix_lookup_time_ms += elapsed
                 if self._handles.get(handle.handle_id) is handle:
                     handle.metadata["prefix_lookup_time_ms"] = elapsed
+                    from mlx_one.engine.observation import current_observer
+
+                    observer = current_observer()
+                    if observer is not None:
+                        reused = handle.prefix_tokens_reused
+                        index = (self.hybrid_prefix if self.hybrid_state else
+                                 self.snapshot_prefix if handle.backend == "dense" else
+                                 self.block_prefix)
+                        stats = index.stats()
+                        observer({"kind": "prefix_lookup", "prefix_lookup_ms": elapsed,
+                                  "matched_tokens": reused, "reused_tokens": reused,
+                                  "effective_prefill_tokens": len(tokens) - reused,
+                                  "logical_cache_bytes": stats["bytes"],
+                                  "retained_cache_bytes": stats.get("retained_bytes",
+                                                                    stats["bytes"]),
+                                  "cache_entry_count": stats["entries"],
+                                  "evictions": stats["evictions"],
+                                  "fallback_reason": None if reused else fallback_reason})
 
     def _adopt_cold(self,handle,fingerprint,tokens,minimum):
-        if self.cold_prefix is None:
+        if (not self._supports_cold_execution() or not fingerprint.cold_enabled
+                or handle.metadata["key_type"] != "f16" or handle.metadata["value_type"] != "f16"):
             return 0
         from mlx_one.engine.lifecycle import adopt_snapshot
 
-        with self.transient_reservation(self.cold_prefix.staging):
-            match=self.cold_prefix.lookup(fingerprint,tokens,self.plan.state_specs,minimum=minimum)
-            if match is None:
-                return 0
-            count,canonical=match
-            staged=canonical
-            try:
-                if handle.backend in {"block","paged"}:
-                    # Cold restoration is an explicitly measured conversion, outside attention.
-                    entries=[]
-                    staged=CacheBundle(())
-                    for target,source in zip(handle.bundle.entries,canonical.entries,strict=True):
-                        if hasattr(target,"_blocks"):
-                            component=target.empty() if hasattr(target,"empty") else BlockKVCache(
-                                self.block_pool,layer_id=target.layer_id)
-                            entries.append(component)
-                            staged.entries=tuple(entries)
-                            if source.offset:
-                                if hasattr(component,"page_table"):
-                                    component.append(source.keys,source.values)
-                                else:
-                                    component.update(source.keys,source.values)
-                        else:
-                            entries.append(source.clone())
-                            staged.entries=tuple(entries)
-                    canonical.release()
-                if not adopt_snapshot(self,handle,staged):
+        try:
+            with self.transient_reservation(self.cold_prefix.staging):
+                match = self.cold_prefix.lookup(fingerprint, tokens, self.plan.state_specs,
+                                                minimum=minimum)
+                if match is None:
+                    return 0
+                count, staged = match
+                if not adopt_snapshot(self, handle, staged):
                     return 0
                 handle.prefix_tokens_reused=count
                 handle.metadata["prefix_storage_tier"]="ssd"
                 return count
-            finally:
-                if handle.bundle is not staged:
-                    staged.release()
-                if canonical is not staged:
-                    canonical.release()
+        except (CacheCapacityError, CacheReservationError):
+            return 0
 
     def _publish_cold(self,handle,fingerprint,tokens,*,snapshot=None):
-        if (self.cold_prefix is None or (not self.plan.prefix_shareable and not self.hybrid_state)
+        if (not self._supports_cold_execution() or not fingerprint.cold_enabled
                 or handle.metadata.get("key_type")!="f16"
                 or handle.metadata.get("value_type")!="f16"):
             return False
@@ -564,10 +665,15 @@ class CacheManager:
         if amount>self.cold_prefix.staging:
             self.cold_prefix.rejections+=1
             return False
-        with self.transient_reservation(amount):
-            return self.cold_prefix.put(fingerprint,tokens,owned,self.plan.state_specs,
-                page_tokens=self.config.block_size_tokens if handle.backend in {"block","paged"}
-                else 0,cancelled=cancelled)
+        from mlx_one.engine.cold_prefix import _INVALID_SNAPSHOT
+
+        try:
+            with self.transient_reservation(amount):
+                return self.cold_prefix.put(fingerprint, tokens, owned, self.plan.state_specs,
+                                            cancelled=cancelled)
+        except (*_INVALID_SNAPSHOT, CacheCapacityError, CacheReservationError):
+            self.cold_prefix.rejections += 1
+            return False
 
     def preview_prefix(self,fingerprint,tokens,*,minimum_tokens=1):
         if not self.config.prefix_cache_enabled or fingerprint.multimodal_identity is not None:
@@ -583,7 +689,7 @@ class CacheManager:
             count=self.snapshot_prefix.longest_prefix_tokens(
                 (fingerprint,),tokens,minimum_tokens=minimum_tokens)
         cold=(self.cold_prefix.preview(fingerprint,tokens,minimum=minimum_tokens)
-              if self.cold_prefix is not None else 0)
+              if self._supports_cold_execution() else 0)
         return max(count,cold) if max(count,cold)>=minimum_tokens else 0
 
     def stage_prefix(self, handle, fingerprint, tokens):
@@ -664,7 +770,8 @@ class CacheManager:
             if handle.backend == "dense":
                 if not self.plan.prefix_shareable:
                     return False
-                stored = self.snapshot_prefix.put((fingerprint,), tokens, handle.bundle)
+                with self.transient_reservation(handle.bundle.nbytes):
+                    stored = self.snapshot_prefix.put((fingerprint,), tokens, handle.bundle)
                 handle.metadata["prefix_publications"] = (
                     handle.metadata.get("prefix_publications", 0) + int(stored))
                 handle.metadata["publication_rejections"] = (
@@ -676,7 +783,7 @@ class CacheManager:
             stored = self.block_prefix.publish(fingerprint, tokens, layers) > 0
             handle.metadata["prefix_publications"] = (
                 handle.metadata.get("prefix_publications", 0) + int(stored))
-            return self._publish_cold(handle,fingerprint,tokens) or stored
+            return stored
 
     def publish_hybrid_boundary(self, handle, prompt_ids):
         with self._lock:
@@ -691,8 +798,7 @@ class CacheManager:
                     or any(c.offset != offset for c in handle.bundle.entries)):
                 return False
             tokens=tuple(prompt_ids[:offset])
-            stored=self.hybrid_prefix.put(fp,tokens,handle.bundle)
-            return self._publish_cold(handle,fp,tokens) or stored
+            return self.hybrid_prefix.put(fp,tokens,handle.bundle)
 
     def release(self, handle: CacheHandle) -> None:
         with self._lock:
@@ -789,17 +895,19 @@ class CacheManager:
                 }
                 prefix = (self.hybrid_prefix.stats() if self.config.backend == "hybrid"
                           else self.snapshot_prefix.stats())
-                physical = allocated + prefix["bytes"]
-                pinned = prefix["bytes"]
+                retained = prefix.get("retained_bytes", prefix["bytes"])
+                physical = allocated + retained
+                pinned = retained
             return CacheMemoryStats(
                 budget_bytes=self.config.memory_budget_bytes,
                 logical_bytes=logical,
                 allocated_bytes=allocated,
                 physical_bytes=physical,
-                prefix_bytes=prefix["bytes"],
+                prefix_bytes=prefix.get("retained_bytes", prefix["bytes"]),
                 reserved_bytes=reserved,
                 pinned_bytes=pinned,
-                evictable_bytes=blocks.get("evictable_bytes", prefix["bytes"]),
+                evictable_bytes=blocks.get("evictable_bytes",
+                                          prefix.get("retained_bytes", prefix["bytes"])),
                 active_handles=len(handles),
                 block_total=blocks["block_total"],
                 block_free=blocks["block_free"],

@@ -431,30 +431,32 @@ def save_snapshot(directory, bundle, *, identity, tensor_format="npz"):
 
 
 @contextmanager
-def _snapshot_tensors(payload,tensor_format):
+def _snapshot_tensors(payload, tensor_format, *, verified_bytes=None):
     if tensor_format == "npz":
         import numpy as np
 
         with np.load(payload,allow_pickle=False) as tensors:
             yield tensors
     elif tensor_format == "safetensors":
-        from safetensors.numpy import load_file
+        from safetensors.numpy import load, load_file
 
-        yield load_file(payload)
+        yield load(verified_bytes) if verified_bytes is not None else load_file(payload)
     else:
         raise ValueError("unsupported snapshot tensor format")
 
 
-def load_snapshot(directory, *, identity, expected_specs, page_pool=None):
+def load_snapshot(directory, *, identity, expected_specs, page_pool=None, expected_manifest=None):
     with _snapshot_lock(Path(directory), exclusive=False):
         return _load_snapshot(directory, identity=identity, expected_specs=expected_specs,
-                              page_pool=page_pool)
+                              page_pool=page_pool, expected_manifest=expected_manifest)
 
 
-def _load_snapshot(directory, *, identity, expected_specs, page_pool=None):
+def _load_snapshot(directory, *, identity, expected_specs, page_pool=None, expected_manifest=None):
     import mlx.core as mx
     root = Path(directory)
     manifest = json.loads((root / "state.json").read_text())
+    if expected_manifest is not None and manifest != expected_manifest:
+        raise ValueError("snapshot manifest changed during restore")
     name = manifest.get("payload", "tensors.npz")
     if not isinstance(name, str) or Path(name).name != name:
         raise ValueError("invalid snapshot payload path")
@@ -462,14 +464,17 @@ def _load_snapshot(directory, *, identity, expected_specs, page_pool=None):
     current = manifest.get("schema_version") in {
         "hybrid-state-v2", "hybrid-state-v3", "hybrid-state-v4"}
     supported = {"hybrid-state-v1", "hybrid-state-v2", "hybrid-state-v3", "hybrid-state-v4"}
+    verified_bytes = payload.read_bytes() if expected_manifest is not None else None
     if (manifest.get("schema_version") not in supported
             or manifest.get("identity") != identity
-            or manifest.get("sha256") != hashlib.sha256(payload.read_bytes()).hexdigest()
+            or manifest.get("sha256") != hashlib.sha256(
+                verified_bytes if verified_bytes is not None else payload.read_bytes()).hexdigest()
             or len(manifest["layers"]) != len(expected_specs)):
         raise ValueError("hybrid snapshot identity, checksum or schema mismatch")
     staged = []
     try:
-        with _snapshot_tensors(payload,manifest.get("tensor_format","npz")) as tensors:
+        with _snapshot_tensors(payload, manifest.get("tensor_format", "npz"),
+                               verified_bytes=verified_bytes) as tensors:
             for layer, spec in zip(manifest["layers"], expected_specs, strict=True):
                 if layer["kind"] != spec.kind or layer["offset"] < 0:
                     raise ValueError("hybrid snapshot layer mismatch")

@@ -20,6 +20,7 @@ class RequestTiming:
         self.forward_ms = {"prefill": 0.0, "decode": 0.0}
         self.prefill_tokens = self.forwards = 0
         self.tokenization_ms = 0.0
+        self.prefix_metrics = {}
 
     def observe(self, event):
         kind = event["kind"]
@@ -44,10 +45,12 @@ class RequestTiming:
                 self.batches.append(event["batch_size"])
         elif kind == "tokenization":
             self.tokenization_ms += event["duration_ms"]
+        elif kind == "prefix_lookup":
+            self.prefix_metrics = {key: value for key, value in event.items() if key != "kind"}
 
     def summary(self):
         interval = (self.last - self.first) if self.count > 1 else None
-        return {"model_token_count": self.count,
+        return {**self.prefix_metrics, "model_token_count": self.count,
                 "time_to_first_token_ms": ((self.first - self.started) * 1000
                                             if self.first is not None else None),
                 "decode_tokens_per_second": ((self.count - 1) / interval

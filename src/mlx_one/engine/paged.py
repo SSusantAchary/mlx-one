@@ -137,7 +137,7 @@ class PagedKVCache(BlockKVCache):
             tail.token_count = start + width
             self._offset += width
             cursor += width
-            mx.eval(*tail.state)
+            # The arena evaluates the staged segment before publishing its new version.
             self.pool.store(tail.block_id)
             if tail.token_count == self.block_tokens:
                 if self.bits is not None:
@@ -238,16 +238,18 @@ class PagedKVComponent(PagedKVCache):
 
 
 class PagedBatchCache:
-    def __init__(self, rows, widths, metrics):
+    def __init__(self, rows, widths, metrics, *, generated_positions=None, rope_offsets=None):
         self.rows, self.widths, self.metrics = rows, widths, metrics
         self.offset = max(row.offset for row in rows)
+        self.generated_positions = generated_positions
+        self.rope_offsets = rope_offsets
 
     def attend(self, queries, keys, values, *, scale, position_ids):
         import mlx.core as mx
 
         from mlx_one.engine.paged_attention import paged_attention
 
-        if position_ids is not None:
+        if position_ids is not None and position_ids is not self.generated_positions:
             if position_ids.shape != (len(self.rows),queries.shape[2]):
                 raise ValueError("paged query position shape mismatch")
             for row,(cache,width) in enumerate(zip(self.rows,self.widths,strict=True)):
@@ -258,10 +260,9 @@ class PagedBatchCache:
         for i, (cache, width) in enumerate(zip(self.rows, self.widths, strict=True)):
             positions.append(tuple(range(cache.offset, cache.offset + queries.shape[2])))
             cache.append(keys[i:i + 1, :, :width], values[i:i + 1, :, :width])
-        mx.eval(queries)
         started = time.perf_counter()
         result = paged_attention(queries, self.rows, positions, self.widths, scale=scale)
-        mx.eval(result)
+        # paged_attention evaluates its result before releasing the arena lease.
         self.metrics["synchronized_kernel_dispatch_ms"] += (time.perf_counter() - started) * 1000
         self.metrics["direct_attention_calls"] += 1
         return result
@@ -300,10 +301,16 @@ class PagedRunner(BatchedDenseRunner):
         from mlx_one.engine.cache_planner import build_cache_plan
         from mlx_one.engine.modes import validate_mode
 
-        validate_mode(bundle, build_cache_plan(bundle), "paged")
+        policy = getattr(bundle.model, "_mlx_one_execution_policy", None)
+        if self._validated_bundle is bundle and self._validated_policy is policy:
+            return
+        plan = build_cache_plan(bundle)
+        validate_mode(bundle, plan, "paged")
         from mlx_one.engine.adapters import native_adapter
 
-        self.adapter = native_adapter(bundle, allow_bfloat16=True)
+        self.adapter = native_adapter(bundle, plan, allow_bfloat16=True)
+        self._validated_bundle = bundle
+        self._validated_policy = policy
 
     def execute(self, requests):
         import mlx.core as mx
@@ -379,15 +386,20 @@ class PagedRunner(BatchedDenseRunner):
                     drafts.append(layers)
                     for c in r.cache:
                         layers.append(c.clone())
-                packed = tuple(PagedBatchCache(tuple(d[layer] for d in drafts), widths, metrics)
-                               for layer in range(len(first.cache)))
                 ids = mx.array([list(r.token_ids) + [0] * (width - len(r.token_ids))
                                 for r in requests])
                 positions = mx.array([list(range(r.cache[0].offset,
                                                 r.cache[0].offset + len(r.token_ids)))
                                       + [0] * (width-len(r.token_ids)) for r in requests])
-                output = self.adapter.forward(ids, cache=packed, position_ids=positions,
-                                              contiguous_positions=True)
+                reference_qwen2 = (self.adapter.spec.architecture == "qwen2"
+                    and getattr(first.bundle.model, "_mlx_one_reference_first_math", False))
+                rope_offsets = (mx.array([r.cache[0].offset for r in requests], dtype=mx.int32)
+                                if reference_qwen2 else None)
+                packed = tuple(PagedBatchCache(
+                    tuple(d[layer] for d in drafts), widths, metrics,
+                    generated_positions=positions, rope_offsets=rope_offsets)
+                    for layer in range(len(first.cache)))
+                output = self.adapter.forward(ids, cache=packed, position_ids=positions)
                 logits = []
                 for i, n in enumerate(widths):
                     begin = 0 if requests[i].return_all_logits else n - 1

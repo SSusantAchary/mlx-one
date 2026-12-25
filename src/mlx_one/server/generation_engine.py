@@ -429,6 +429,9 @@ class GenerationEngine:
             context_tokens=context_length or bundle.context_length,
             namespace=cache_namespace,
             rendering_options=prepared.rendering_options,
+            prefill_chunk_tokens=self._prefill_chunk_size if self._actor is not None else None,
+            cold_enabled=spec_type == "none" and not (
+                bundle.architecture == "gpt_oss" and raw_prompt is None and tools is not None),
         )
         if cache_prompt:
             try:
@@ -768,6 +771,7 @@ class GenerationEngine:
             value_type=cache_type_v,
             context_tokens=context_length,
             namespace=cache_namespace,
+            prefill_chunk_tokens=self._prefill_chunk_size if self._actor is not None else None,
         )
         return runtime.preview_prefix(
             fingerprint, prompt_ids, minimum_tokens=minimum_tokens
@@ -830,7 +834,8 @@ class GenerationEngine:
         fingerprint = runtime.fingerprint(
             namespace=namespace, context_tokens=prepared.context_tokens,
             key_type=runtime.config.key_type, value_type=runtime.config.value_type,
-            rendering_options=prepared.rendering_options)
+            rendering_options=prepared.rendering_options,
+            prefill_chunk_tokens=self._prefill_chunk_size if self._actor is not None else None)
         return runtime.preview_prefix(fingerprint, prepared.token_ids,
                                       minimum_tokens=minimum_tokens)
 

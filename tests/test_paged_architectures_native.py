@@ -26,6 +26,36 @@ from mlx_one.text.loading import LoadedTextModel
 FAMILIES=('gpt2','llama','qwen2','qwen3','openelm','qwen2_moe','lfm2','lfm2_moe','qwen3_5')
 
 
+@pytest.mark.parametrize("bits", [8, 4])
+def test_packed_metal_attention_matches_decoded_pages(bits):
+    from mlx_one.engine.arena import SegmentedPageArena
+    from mlx_one.engine.paged import PagedKVCache, dequantize_page
+    from mlx_one.engine.paged_attention import paged_attention
+
+    arena = SegmentedPageArena(16 * 1024**2, block_tokens=16)
+    cache = PagedKVCache(arena, bits=bits)
+    try:
+        mx.random.seed(71)
+        keys, values = [mx.random.normal((1, 2, 19, 64)).astype(mx.float16)
+                        for _ in range(2)]
+        query = mx.random.normal((1, 4, 1, 64)).astype(mx.float16)
+        cache.append(keys, values)
+        sealed, tail = (ref.block for ref in cache._blocks)
+        assert sealed.layout.quantization_bits == bits and tail.token_count == 3
+        key_ref, value_ref = (mx.concatenate(
+            (dequantize_page(sealed.state[offset:offset+3], bits, 64),
+             tail.state[index][:, :, :3].astype(mx.float32)), axis=2)
+            for index, offset in enumerate((0, 3)))
+        expected = mx.fast.scaled_dot_product_attention(
+            query.astype(mx.float32), key_ref, value_ref, scale=.125).astype(mx.float16)
+        actual = paged_attention(query, (cache,), ((18,),), (1,), scale=.125)
+        assert bool(mx.allclose(actual, expected, atol=.01, rtol=.01).item())
+    finally:
+        cache.release()
+        arena.clear()
+    assert arena.allocated_nbytes == 0
+
+
 def paged_bundle(family,tmp_path):
     if family=='qwen3_5':
         return compound_bundle(tmp_path)
