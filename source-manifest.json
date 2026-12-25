@@ -290,5 +290,12 @@
     "website/pages/insights.md": "insights/index.md",
     "website/pages/releases/0.1.5.md": "releases/0.1.5.md"
   },
-  "generated_pages": 75
+  "generated_pages": 75,
+  "release_update": {
+    "commit": "33b5dcbce09665e0afeb20d23af8f78e977b40ad",
+    "source_sha256": {
+      "README.md": "eaeeb294169d0d8fc9366a7fd8e81674577d651f9a4759f2abf268fc48f0f98e",
+      "docs/releases/0.1.8-github.md": "cb3f79909f5a4f3b84ed7deabdd9a1c5ebe018fe008f06a1e59819e899384d41"
+    }
+  }
 }
