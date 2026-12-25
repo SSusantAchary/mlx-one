@@ -1,0 +1,8 @@
+{
+  "files": {
+    "release-gate-summary.json": "85797c4a68ee20652d546e5374090199c6c592d986a72375626234f5fe8b1284",
+    "validation.json": "57c9ab5a88719ebb4cbfdc2849ec22e4be1ca9cf5a385bca5a5658fe2f6a97c4",
+    "checkpoint-manifest.json": "269f681eeb19d8820e67fe6757aca3715ffc54e55f39299d67480cd3cab03c2d",
+    "public-audit.json": "ab117900cee9a550e2704c867cbce355b8d9f7f53bf005018264d89b792a50a1"
+  }
+}
